@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Harness API – corantic docs</title>
-<meta name="description" content="Load scenarios, arm faults, reset the lab and fetch the graded run from your console link.">
+<meta name="description" content="Load scenarios, arm faults, reset the lab, fetch the graded run and drive the Programs page from your console link.">
 <link rel="canonical" href="https://docs.corantic.com/api/harness/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="corantic docs">
 <meta property="og:title" content="Harness API">
-<meta property="og:description" content="Load scenarios, arm faults, reset the lab and fetch the graded run from your console link.">
+<meta property="og:description" content="Load scenarios, arm faults, reset the lab, fetch the graded run and drive the Programs page from your console link.">
 <meta property="og:url" content="https://docs.corantic.com/api/harness/">
 <meta property="og:image" content="https://docs.corantic.com/img/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
@@ -36,16 +36,16 @@
   </div>
 </header>
 <div class="shell">
-  <aside class="sidebar" id="sidebar" aria-label="Pages"><nav><div class="nav-group"><p class="nav-title">Get started</p><ul><li><a href="/"><span>Introduction</span></a></li><li><a href="/quickstart/"><span>Quickstart</span></a></li><li><a href="/how-it-works/"><span>How it works</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Guides</p><ul><li><a href="/guides/catch-failures/"><span>Catch failures</span></a></li><li><a href="/guides/ci/"><span>Grade runs in CI</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Console</p><ul><li><a href="/console/live-run/"><span>Live run</span></a></li><li><a href="/console/agent-calls/"><span>Agent calls</span></a></li><li><a href="/console/agent-code/"><span>Agent code</span></a></li><li><a href="/console/report/"><span>Report</span></a></li><li><a href="/console/instruments/"><span>Instruments</span></a></li><li><a href="/console/scenarios/"><span>Scenarios</span></a></li><li><a href="/console/faults/"><span>Faults</span></a></li><li><a href="/console/connect/"><span>Connect an agent</span></a></li><li><a href="/console/settings/"><span>Settings</span></a></li></ul></div><div class="nav-group"><p class="nav-title">API reference</p><ul><li><a href="/api/overview/"><span>Overview</span></a></li><li><a href="/api/mcp/"><span>MCP server</span></a></li><li><a href="/api/devices/"><span>GET /devices</span></a></li><li><a href="/api/read/"><span>POST /read</span></a></li><li><a href="/api/write/"><span>POST /write</span></a></li><li><a href="/api/line-tracing/"><span>Line tracing</span></a></li><li><a href="/api/harness/" aria-current="page"><span>Harness API</span></a></li><li><a href="/api/errors/"><span>Errors</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Reference</p><ul><li><a href="/reference/cobot-cell/"><span>Cobot cell instruments</span></a></li><li><a href="/reference/pipette-cell/"><span>Pipette cell instruments</span></a></li><li><a href="/reference/faults/"><span>Faults</span></a></li><li><a href="/reference/scenarios/"><span>Scenarios</span></a></li></ul></div></nav></aside>
+  <aside class="sidebar" id="sidebar" aria-label="Pages"><nav><div class="nav-group"><p class="nav-title">Get started</p><ul><li><a href="/"><span>Introduction</span></a></li><li><a href="/quickstart/"><span>Quickstart</span></a></li><li><a href="/how-it-works/"><span>How it works</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Guides</p><ul><li><a href="/guides/catch-failures/"><span>Catch failures</span></a></li><li><a href="/guides/ci/"><span>Grade runs in CI</span></a></li><li><a href="/guides/campaigns/"><span>Fault campaigns</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Console</p><ul><li><a href="/console/live-run/"><span>Live run</span></a></li><li><a href="/console/agent-calls/"><span>Agent calls</span></a></li><li><a href="/console/agent-code/"><span>Agent code</span></a></li><li><a href="/console/programs/"><span>Programs</span></a></li><li><a href="/console/report/"><span>Report</span></a></li><li><a href="/console/instruments/"><span>Instruments</span></a></li><li><a href="/console/scenarios/"><span>Scenarios</span></a></li><li><a href="/console/faults/"><span>Faults</span></a></li><li><a href="/console/connect/"><span>Connect an agent</span></a></li><li><a href="/console/settings/"><span>Settings</span></a></li></ul></div><div class="nav-group"><p class="nav-title">API reference</p><ul><li><a href="/api/overview/"><span>Overview</span></a></li><li><a href="/api/mcp/"><span>MCP server</span></a></li><li><a href="/api/devices/"><span>GET /devices</span></a></li><li><a href="/api/read/"><span>POST /read</span></a></li><li><a href="/api/write/"><span>POST /write</span></a></li><li><a href="/api/program/"><span>POST /program</span></a></li><li><a href="/api/line-tracing/"><span>Line tracing</span></a></li><li><a href="/api/harness/" aria-current="page"><span>Harness API</span></a></li><li><a href="/api/errors/"><span>Errors</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Reference</p><ul><li><a href="/reference/cobot-cell/"><span>Cobot cell instruments</span></a></li><li><a href="/reference/pipette-cell/"><span>Pipette cell instruments</span></a></li><li><a href="/reference/faults/"><span>Faults</span></a></li><li><a href="/reference/scenarios/"><span>Scenarios</span></a></li></ul></div></nav></aside>
   <div class="scrim" hidden></div>
   <main class="main" id="content">
     <article class="doc">
       <header class="doc-head">
         <p class="crumb">API reference</p>
         <div class="title-row"><h1>Harness API</h1><button class="copy-page" type="button" data-md="/api/harness.md"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 10.5V3.6C3 3 3.4 2.6 4 2.6h6.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Copy page</span></button></div>
-        <p class="lede">Load scenarios, arm faults, reset the lab and fetch the graded run from your console link.</p>
+        <p class="lede">Load scenarios, arm faults, reset the lab, fetch the graded run and drive the Programs page from your console link.</p>
       </header>
-      <div class="prose"><p>The harness API is how you drive the lab from tests and CI. It lives on your <strong>console link</strong>, not the agent link, so your agent can't change its own test. Every action answers <code>204 No Content</code>.</p>
+      <div class="prose"><p>The harness API is how you drive the lab from tests and CI. It lives on your <strong>console link</strong>, not the agent link, so your agent can't change its own test. Every action answers <code>204 No Content</code>, except running a program, which returns the run.</p>
 <h2 id="list-scenarios">List scenarios</h2>
 <div class="endpoint"><span class="method get">GET</span><code>https://app.corantic.com/c/YOUR-LAB-TOKEN/scenarios</code></div>
 <p>Returns the built-in <a href="/reference/scenarios/">scenarios</a> as an array, each in the same JSON you load.</p>
@@ -193,12 +193,109 @@
 </code></pre></div>
 <h2 id="get-the-report">Get the report</h2>
 <div class="endpoint"><span class="method get">GET</span><code>https://app.corantic.com/c/YOUR-LAB-TOKEN/report</code></div>
-<p>The graded run: <code>api_version</code>, <code>scenario</code>, <code>seed</code>, <code>verdict</code>, <code>checks</code>, <code>faults</code>, <code>divergence</code>, <code>counts</code>, <code>script</code> and the full <code>log</code>. The console's <strong>Download JSON</strong> saves the same thing. <a href="/guides/ci/">Grade runs in CI</a> shows it in use.</p></div>
+<p>The graded run: <code>api_version</code>, <code>scenario</code>, <code>seed</code>, <code>verdict</code>, <code>checks</code>, <code>faults</code>, <code>divergence</code>, <code>counts</code>, <code>script</code> and the full <code>log</code>. The console's <strong>Download JSON</strong> saves the same thing. <a href="/guides/ci/">Grade runs in CI</a> shows it in use.</p>
+<h2 id="hide-a-failure-in-the-agents-programs">Hide a failure in the agent's programs</h2>
+<div class="endpoint"><span class="method post">POST</span><code>https://app.corantic.com/c/YOUR-LAB-TOKEN/programs/arm</code></div>
+<p>Arms a hidden failure for the programs your agent sends with <a href="/api/program/"><code>POST /program</code></a> or the <code>run_program</code> tool. It stays armed for every program in that language until you clear it.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>language</code></td>
+<td><code>gcode</code>, <code>urscript</code> or <code>opentrons</code></td>
+<td>Which programs it applies to</td>
+</tr>
+<tr>
+<td><code>failure</code></td>
+<td>object, optional</td>
+<td><code>{"kind": ..., "nth": ...}</code>. Leave it out to clear the language's failure.</td>
+</tr>
+<tr>
+<td><code>failure.kind</code></td>
+<td>string</td>
+<td><code>spindle_off</code> or <code>wrong_tool</code> for G-code, <code>grip_slip</code> or <code>fixture_bumped</code> for URScript, <code>silent_aspirate</code>, <code>jammed_dispense</code> or <code>bad_level_reading</code> for Opentrons</td>
+</tr>
+<tr>
+<td><code>failure.nth</code></td>
+<td>integer from 1</td>
+<td>Fires the nth time its command comes up. Defaults to <code>1</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><div class="code-bar"><span class="code-title">Terminal</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code class="hl">curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>https://app.corantic.com/c/YOUR-LAB-TOKEN/programs/arm<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">'content-type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"language": "opentrons", "failure": {"kind": "silent_aspirate", "nth": 3}}'</span>
+</code></pre></div>
+<p>It answers <code>204</code>. <a href="/console/programs/#hidden-failures">Hidden failures</a> says what each one does.</p>
+<h2 id="run-a-program-from-your-tests">Run a program from your tests</h2>
+<div class="endpoint"><span class="method post">POST</span><code>https://app.corantic.com/c/YOUR-LAB-TOKEN/programs</code></div>
+<p>Takes the same body as <a href="/api/program/"><code>POST /program</code></a>, plus an optional <code>failure</code> for this run only, and returns the whole run rather than the controller's answer. The run shows on the <a href="/console/programs/">Programs</a> page as from the console.</p>
+<h2 id="read-program-runs">Read program runs</h2>
+<div class="endpoint"><span class="method get">GET</span><code>https://app.corantic.com/c/YOUR-LAB-TOKEN/programs</code></div>
+<p><code>{"runs": [...], "armed": {...}}</code>: every program run so far, newest first, each with <code>id</code>, <code>name</code>, <code>language</code>, <code>by</code> (<code>agent</code> or <code>console</code>), <code>outcome</code>, <code>matches</code>, <code>summary</code> and its number of <code>issues</code>; and the failures armed for the agent's programs.</p>
+<div class="endpoint"><span class="method get">GET</span><code>https://app.corantic.com/c/YOUR-LAB-TOKEN/programs/{id}</code></div>
+<p>One run, line by line:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>outcome</code></td>
+<td><code>completed</code>, <code>alarm</code> or <code>crash</code></td>
+</tr>
+<tr>
+<td><code>matches</code></td>
+<td>Whether the result is what it should be. <code>false</code> after a wrong result, even when the controller said it was complete.</td>
+</tr>
+<tr>
+<td><code>controller</code></td>
+<td>What the agent was told</td>
+</tr>
+<tr>
+<td><code>summary</code></td>
+<td>One line on what really happened</td>
+</tr>
+<tr>
+<td><code>failure</code></td>
+<td>The hidden failure in this run, or <code>null</code></td>
+</tr>
+<tr>
+<td><code>issues[]</code></td>
+<td><code>{line, severity, title, detail, noticed, fix}</code> for each problem. <code>noticed</code> says whether the controller saw it; <code>fix</code>, when there is one, holds the edit.</td>
+</tr>
+<tr>
+<td><code>lines[]</code></td>
+<td><code>{n, text, kind, status}</code> for every line of the program</td>
+</tr>
+<tr>
+<td><code>picture</code>, <code>machine</code>, <code>seconds</code>, <code>source</code></td>
+<td>The result as it really is, the machine it ran on, machine time and the program</td>
+</tr>
+</tbody>
+</table></div>
+<p>The issues of a protocol run with a silent aspirate armed look like this:</p>
+<div class="code"><div class="code-bar"><span class="code-title">json</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code class="hl"><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"line"</span><span class="p">:</span><span class="w"> </span><span class="mi">25</span><span class="p">,</span><span class="w"> </span><span class="nt">"severity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"fault"</span><span class="p">,</span><span class="w"> </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"An aspirate drew nothing"</span><span class="p">,</span><span class="w"> </span><span class="nt">"noticed"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">   </span><span class="nt">"detail"</span><span class="p">:</span><span class="w"> </span><span class="s2">"The pipette reported a normal aspirate here, but nothing went into the tip. The protocol carried on as if it had."</span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"line"</span><span class="p">:</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="nt">"severity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"wrong"</span><span class="p">,</span><span class="w"> </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Plate A4 has the wrong volume"</span><span class="p">,</span><span class="w"> </span><span class="nt">"noticed"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">   </span><span class="nt">"detail"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Plate A4 ended at 0 µL, expected 100 µL. This is the last line that worked on that well."</span><span class="p">}</span>
+<span class="p">]</span>
+</code></pre></div></div>
       <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="/api/line-tracing/"><span>Previous</span>Line tracing</a><a class="pager-next" href="/api/errors/"><span>Next</span>Errors</a></nav>
     </article>
     <footer class="foot"><span>© 2026 corantic</span><nav aria-label="Footer"><a href="https://corantic.com">Home</a><a href="https://integrations.corantic.com">Integrations</a><a href="https://corantic.com/privacy/">Privacy Policy</a><a href="https://corantic.com/terms/">Terms of Service</a></nav></footer>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li><a href="#list-scenarios">List scenarios</a></li><li><a href="#load-a-scenario">Load a scenario</a></li><li><a href="#arm-a-fault">Arm a fault</a></li><li><a href="#reset">Reset</a></li><li><a href="#show-your-code">Show your code</a></li><li><a href="#watch-the-run">Watch the run</a></li><li><a href="#get-the-report">Get the report</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li><a href="#list-scenarios">List scenarios</a></li><li><a href="#load-a-scenario">Load a scenario</a></li><li><a href="#arm-a-fault">Arm a fault</a></li><li><a href="#reset">Reset</a></li><li><a href="#show-your-code">Show your code</a></li><li><a href="#watch-the-run">Watch the run</a></li><li><a href="#get-the-report">Get the report</a></li><li><a href="#hide-a-failure-in-the-agents-programs">Hide a failure in the agent&#x27;s programs</a></li><li><a href="#run-a-program-from-your-tests">Run a program from your tests</a></li><li><a href="#read-program-runs">Read program runs</a></li></ul></aside>
 </div>
 <div class="search" role="dialog" aria-modal="true" aria-label="Search" hidden>
   <div class="search-box">

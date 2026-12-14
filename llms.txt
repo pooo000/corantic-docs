@@ -12,12 +12,14 @@
 
 - [Catch failures](https://docs.corantic.com/guides/catch-failures.md): Agents miss failures because they trust "ok". Check a sensor after every command that should change something, recover from jams, and never resend a slow command blind.
 - [Grade runs in CI](https://docs.corantic.com/guides/ci.md): Load a scenario, run your agent, fetch the report and fail the build when a check fails or a fault gets past.
+- [Run a fault campaign](https://docs.corantic.com/guides/campaigns.md): Run an Opentrons protocol against many realistic hardware failures with one command, then read which lines let wrong plates through.
 
 ## Console
 
 - [Live run](https://docs.corantic.com/console/live-run.md): Watch your agent's run as it happens, in three views, and see the moment the instruments' record stops matching the lab.
 - [Agent calls](https://docs.corantic.com/console/agent-calls.md): Every read and write your agent sent this run, in order, and what each one changed.
 - [Agent code](https://docs.corantic.com/console/agent-code.md): Your agent's script with every line's calls, and the line where a fault got through.
+- [Programs](https://docs.corantic.com/console/programs.md): Run a machine's whole program, G-code, URScript or an Opentrons protocol, on a simulated machine, with every problem pinned to its line.
 - [Report](https://docs.corantic.com/console/report.md): The run graded against the scenario's targets, every fault and whether your agent caught it, and where the record is wrong.
 - [Instruments](https://docs.corantic.com/console/instruments.md): Every instrument in your lab, its commands, and each channel's reported and actual value.
 - [Scenarios](https://docs.corantic.com/console/scenarios.md): Load a scenario to reset the lab to its starting state, arm its faults and grade the run against its targets.
@@ -28,12 +30,13 @@
 ## API reference
 
 - [API overview](https://docs.corantic.com/api/overview.md): Two base URLs, JSON in and out, and a secret token in the path instead of an API key.
-- [MCP server](https://docs.corantic.com/api/mcp.md): Your lab as a remote MCP server over Streamable HTTP, with three tools. No auth headers; the token is in the URL.
+- [MCP server](https://docs.corantic.com/api/mcp.md): Your lab as a remote MCP server over Streamable HTTP, with four tools. No auth headers; the token is in the URL.
 - [List devices](https://docs.corantic.com/api/devices.md): Every instrument in the lab, with the keys it reads, the commands it takes and its limits.
 - [Read a value](https://docs.corantic.com/api/read.md): Read one key from one instrument.
 - [Send a command](https://docs.corantic.com/api/write.md): Run one command on one instrument, optionally tagged with the line of code that sent it.
+- [Run a program](https://docs.corantic.com/api/program.md): Send a whole machine program, G-code, URScript or an Opentrons protocol, and get back only what its controller would say.
 - [Line tracing](https://docs.corantic.com/api/line-tracing.md): Tag each write with the line of your code that sent it, so every call and every missed fault points at a line.
-- [Harness API](https://docs.corantic.com/api/harness.md): Load scenarios, arm faults, reset the lab and fetch the graded run from your console link.
+- [Harness API](https://docs.corantic.com/api/harness.md): Load scenarios, arm faults, reset the lab, fetch the graded run and drive the Programs page from your console link.
 - [Errors](https://docs.corantic.com/api/errors.md): Every device API error has a code, a detail that says what was wrong, and a kind that says whether to fix the call or recover the instrument.
 
 ## Reference

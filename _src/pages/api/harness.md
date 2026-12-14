@@ -1,10 +1,10 @@
 ---
 title: Harness API
 nav_title: Harness API
-description: Load scenarios, arm faults, reset the lab and fetch the graded run from your console link.
+description: Load scenarios, arm faults, reset the lab, fetch the graded run and drive the Programs page from your console link.
 ---
 
-The harness API is how you drive the lab from tests and CI. It lives on your **console link**, not the agent link, so your agent can't change its own test. Every action answers `204 No Content`.
+The harness API is how you drive the lab from tests and CI. It lives on your **console link**, not the agent link, so your agent can't change its own test. Every action answers `204 No Content`, except running a program, which returns the run.
 
 ## List scenarios
 
@@ -101,3 +101,62 @@ A log entry for a traced write looks like this:
 ::endpoint GET {{console}}/report
 
 The graded run: `api_version`, `scenario`, `seed`, `verdict`, `checks`, `faults`, `divergence`, `counts`, `script` and the full `log`. The console's **Download JSON** saves the same thing. [Grade runs in CI](/guides/ci/) shows it in use.
+
+## Hide a failure in the agent's programs
+
+::endpoint POST {{console}}/programs/arm
+
+Arms a hidden failure for the programs your agent sends with [`POST /program`](/api/program/) or the `run_program` tool. It stays armed for every program in that language until you clear it.
+
+| Field | Type | What it is |
+|---|---|---|
+| `language` | `gcode`, `urscript` or `opentrons` | Which programs it applies to |
+| `failure` | object, optional | `{"kind": ..., "nth": ...}`. Leave it out to clear the language's failure. |
+| `failure.kind` | string | `spindle_off` or `wrong_tool` for G-code, `grip_slip` or `fixture_bumped` for URScript, `silent_aspirate`, `jammed_dispense` or `bad_level_reading` for Opentrons |
+| `failure.nth` | integer from 1 | Fires the nth time its command comes up. Defaults to `1`. |
+
+```bash
+curl -X POST {{console}}/programs/arm \
+  -H 'content-type: application/json' \
+  -d '{"language": "opentrons", "failure": {"kind": "silent_aspirate", "nth": 3}}'
+```
+
+It answers `204`. [Hidden failures](/console/programs/#hidden-failures) says what each one does.
+
+## Run a program from your tests
+
+::endpoint POST {{console}}/programs
+
+Takes the same body as [`POST /program`](/api/program/), plus an optional `failure` for this run only, and returns the whole run rather than the controller's answer. The run shows on the [Programs](/console/programs/) page as from the console.
+
+## Read program runs
+
+::endpoint GET {{console}}/programs
+
+`{"runs": [...], "armed": {...}}`: every program run so far, newest first, each with `id`, `name`, `language`, `by` (`agent` or `console`), `outcome`, `matches`, `summary` and its number of `issues`; and the failures armed for the agent's programs.
+
+::endpoint GET {{console}}/programs/{id}
+
+One run, line by line:
+
+| Field | What it is |
+|---|---|
+| `outcome` | `completed`, `alarm` or `crash` |
+| `matches` | Whether the result is what it should be. `false` after a wrong result, even when the controller said it was complete. |
+| `controller` | What the agent was told |
+| `summary` | One line on what really happened |
+| `failure` | The hidden failure in this run, or `null` |
+| `issues[]` | `{line, severity, title, detail, noticed, fix}` for each problem. `noticed` says whether the controller saw it; `fix`, when there is one, holds the edit. |
+| `lines[]` | `{n, text, kind, status}` for every line of the program |
+| `picture`, `machine`, `seconds`, `source` | The result as it really is, the machine it ran on, machine time and the program |
+
+The issues of a protocol run with a silent aspirate armed look like this:
+
+```json
+[
+  {"line": 25, "severity": "fault", "title": "An aspirate drew nothing", "noticed": false,
+   "detail": "The pipette reported a normal aspirate here, but nothing went into the tip. The protocol carried on as if it had."},
+  {"line": 32, "severity": "wrong", "title": "Plate A4 has the wrong volume", "noticed": false,
+   "detail": "Plate A4 ended at 0 µL, expected 100 µL. This is the last line that worked on that well."}
+]
+```

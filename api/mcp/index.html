@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MCP server – corantic docs</title>
-<meta name="description" content="Your lab as a remote MCP server over Streamable HTTP, with three tools. No auth headers; the token is in the URL.">
+<meta name="description" content="Your lab as a remote MCP server over Streamable HTTP, with four tools. No auth headers; the token is in the URL.">
 <link rel="canonical" href="https://docs.corantic.com/api/mcp/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="corantic docs">
 <meta property="og:title" content="MCP server">
-<meta property="og:description" content="Your lab as a remote MCP server over Streamable HTTP, with three tools. No auth headers; the token is in the URL.">
+<meta property="og:description" content="Your lab as a remote MCP server over Streamable HTTP, with four tools. No auth headers; the token is in the URL.">
 <meta property="og:url" content="https://docs.corantic.com/api/mcp/">
 <meta property="og:image" content="https://docs.corantic.com/img/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
@@ -36,14 +36,14 @@
   </div>
 </header>
 <div class="shell">
-  <aside class="sidebar" id="sidebar" aria-label="Pages"><nav><div class="nav-group"><p class="nav-title">Get started</p><ul><li><a href="/"><span>Introduction</span></a></li><li><a href="/quickstart/"><span>Quickstart</span></a></li><li><a href="/how-it-works/"><span>How it works</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Guides</p><ul><li><a href="/guides/catch-failures/"><span>Catch failures</span></a></li><li><a href="/guides/ci/"><span>Grade runs in CI</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Console</p><ul><li><a href="/console/live-run/"><span>Live run</span></a></li><li><a href="/console/agent-calls/"><span>Agent calls</span></a></li><li><a href="/console/agent-code/"><span>Agent code</span></a></li><li><a href="/console/report/"><span>Report</span></a></li><li><a href="/console/instruments/"><span>Instruments</span></a></li><li><a href="/console/scenarios/"><span>Scenarios</span></a></li><li><a href="/console/faults/"><span>Faults</span></a></li><li><a href="/console/connect/"><span>Connect an agent</span></a></li><li><a href="/console/settings/"><span>Settings</span></a></li></ul></div><div class="nav-group"><p class="nav-title">API reference</p><ul><li><a href="/api/overview/"><span>Overview</span></a></li><li><a href="/api/mcp/" aria-current="page"><span>MCP server</span></a></li><li><a href="/api/devices/"><span>GET /devices</span></a></li><li><a href="/api/read/"><span>POST /read</span></a></li><li><a href="/api/write/"><span>POST /write</span></a></li><li><a href="/api/line-tracing/"><span>Line tracing</span></a></li><li><a href="/api/harness/"><span>Harness API</span></a></li><li><a href="/api/errors/"><span>Errors</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Reference</p><ul><li><a href="/reference/cobot-cell/"><span>Cobot cell instruments</span></a></li><li><a href="/reference/pipette-cell/"><span>Pipette cell instruments</span></a></li><li><a href="/reference/faults/"><span>Faults</span></a></li><li><a href="/reference/scenarios/"><span>Scenarios</span></a></li></ul></div></nav></aside>
+  <aside class="sidebar" id="sidebar" aria-label="Pages"><nav><div class="nav-group"><p class="nav-title">Get started</p><ul><li><a href="/"><span>Introduction</span></a></li><li><a href="/quickstart/"><span>Quickstart</span></a></li><li><a href="/how-it-works/"><span>How it works</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Guides</p><ul><li><a href="/guides/catch-failures/"><span>Catch failures</span></a></li><li><a href="/guides/ci/"><span>Grade runs in CI</span></a></li><li><a href="/guides/campaigns/"><span>Fault campaigns</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Console</p><ul><li><a href="/console/live-run/"><span>Live run</span></a></li><li><a href="/console/agent-calls/"><span>Agent calls</span></a></li><li><a href="/console/agent-code/"><span>Agent code</span></a></li><li><a href="/console/programs/"><span>Programs</span></a></li><li><a href="/console/report/"><span>Report</span></a></li><li><a href="/console/instruments/"><span>Instruments</span></a></li><li><a href="/console/scenarios/"><span>Scenarios</span></a></li><li><a href="/console/faults/"><span>Faults</span></a></li><li><a href="/console/connect/"><span>Connect an agent</span></a></li><li><a href="/console/settings/"><span>Settings</span></a></li></ul></div><div class="nav-group"><p class="nav-title">API reference</p><ul><li><a href="/api/overview/"><span>Overview</span></a></li><li><a href="/api/mcp/" aria-current="page"><span>MCP server</span></a></li><li><a href="/api/devices/"><span>GET /devices</span></a></li><li><a href="/api/read/"><span>POST /read</span></a></li><li><a href="/api/write/"><span>POST /write</span></a></li><li><a href="/api/program/"><span>POST /program</span></a></li><li><a href="/api/line-tracing/"><span>Line tracing</span></a></li><li><a href="/api/harness/"><span>Harness API</span></a></li><li><a href="/api/errors/"><span>Errors</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Reference</p><ul><li><a href="/reference/cobot-cell/"><span>Cobot cell instruments</span></a></li><li><a href="/reference/pipette-cell/"><span>Pipette cell instruments</span></a></li><li><a href="/reference/faults/"><span>Faults</span></a></li><li><a href="/reference/scenarios/"><span>Scenarios</span></a></li></ul></div></nav></aside>
   <div class="scrim" hidden></div>
   <main class="main" id="content">
     <article class="doc">
       <header class="doc-head">
         <p class="crumb">API reference</p>
         <div class="title-row"><h1>MCP server</h1><button class="copy-page" type="button" data-md="/api/mcp.md"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 10.5V3.6C3 3 3.4 2.6 4 2.6h6.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Copy page</span></button></div>
-        <p class="lede">Your lab as a remote MCP server over Streamable HTTP, with three tools. No auth headers; the token is in the URL.</p>
+        <p class="lede">Your lab as a remote MCP server over Streamable HTTP, with four tools. No auth headers; the token is in the URL.</p>
       </header>
       <div class="prose"><div class="endpoint"><span class="method post">POST</span><code>https://app.corantic.com/a/YOUR-LAB-TOKEN/rpc</code></div>
 <div class="table-wrap"><table>
@@ -72,7 +72,7 @@
 </tr>
 <tr>
 <td>Tools</td>
-<td><code>list_devices</code>, <code>read</code>, <code>write</code></td>
+<td><code>list_devices</code>, <code>read</code>, <code>write</code>, <code>run_program</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -127,8 +127,37 @@
 </tr>
 </tbody>
 </table></div>
+<h3 id="run_program"><code>run_program</code></h3>
+<p>Run a whole machine program, G-code, URScript or an Opentrons protocol, and get the controller's answer. It does what <a href="/api/program/"><code>POST /program</code></a> does, and its description tells the model what each machine holds.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>source</code></td>
+<td>string, required</td>
+<td>The whole program file</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>string</td>
+<td>The file name, like <code>part.nc</code>. Its extension picks the language.</td>
+</tr>
+<tr>
+<td><code>language</code></td>
+<td>string</td>
+<td><code>gcode</code>, <code>urscript</code> or <code>opentrons</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The text block holds the controller's answer, like <code>{"line":12,"message":"Protocol failed at line 12: ...","seconds":0.0,"status":"stopped"}</code>. A program the controller stopped still comes back with <code>isError: false</code>: stopping is the machine's answer, not a failed tool call. What really happened is on the console's <a href="/console/programs/">Programs</a> page.</p>
 <h2 id="results">Results</h2>
-<p>Each tool returns one text block holding the <a href="/api/devices/">device API</a>'s JSON answer. When the lab refuses a command or a fault fires, the block holds the <a href="/api/errors/">error</a> and the result has <code>isError: true</code>, so the model sees exactly why.</p>
+<p>Each tool returns one text block holding the <a href="/api/devices/">device API</a>'s JSON answer (for <code>run_program</code>, the controller's answer). When the lab refuses a command or a fault fires, the block holds the <a href="/api/errors/">error</a> and the result has <code>isError: true</code>, so the model sees exactly why.</p>
 <div class="code tabs"><div class="code-bar tab-bar"><div role="tablist"><button type="button" role="tab" aria-selected="true" data-tab="Request">Request</button><button type="button" role="tab" aria-selected="false" data-tab="Response">Response</button><button type="button" role="tab" aria-selected="false" data-tab="Error">Error</button></div><button class="copy" type="button" aria-label="Copy code">Copy</button></div><div role="tabpanel" data-tab="Request"><div class="code"><pre tabindex="0"><code class="hl">curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>https://app.corantic.com/a/YOUR-LAB-TOKEN/rpc<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-H<span class="w"> </span><span class="s1">'content-type: application/json'</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"jsonrpc": "2.0", "id": 3, "method": "tools/call",</span>
@@ -151,12 +180,12 @@
 <span class="p">}</span>
 </code></pre></div></div></div>
 <h2 id="tracing-mcp-calls-to-code">Tracing MCP calls to code</h2>
-<p>MCP clients don't send <code>x-corantic-line</code>, so the console can't tie a chat assistant's calls to lines of code. Every call still appears in <a href="/console/agent-calls/">Agent calls</a> and counts toward the report. If your agent is a script, call the <a href="/api/write/">device API</a> with <a href="/api/line-tracing/">line tracing</a> instead.</p></div>
+<p>MCP clients don't send <code>x-corantic-line</code>, so the console can't tie a chat assistant's calls to lines of code. Every call still appears in <a href="/console/agent-calls/">Agent calls</a> and counts toward the report. If your agent is a script, call the <a href="/api/write/">device API</a> with <a href="/api/line-tracing/">line tracing</a> instead. Programs sent with <code>run_program</code> are the exception: Corantic runs the file itself, so an Opentrons protocol's calls carry their lines.</p></div>
       <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="/api/overview/"><span>Previous</span>API overview</a><a class="pager-next" href="/api/devices/"><span>Next</span>List devices</a></nav>
     </article>
     <footer class="foot"><span>© 2026 corantic</span><nav aria-label="Footer"><a href="https://corantic.com">Home</a><a href="https://integrations.corantic.com">Integrations</a><a href="https://corantic.com/privacy/">Privacy Policy</a><a href="https://corantic.com/terms/">Terms of Service</a></nav></footer>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li><a href="#tools">Tools</a></li><li class="sub"><a href="#list_devices">list_devices</a></li><li class="sub"><a href="#read">read</a></li><li class="sub"><a href="#write">write</a></li><li><a href="#results">Results</a></li><li><a href="#tracing-mcp-calls-to-code">Tracing MCP calls to code</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li><a href="#tools">Tools</a></li><li class="sub"><a href="#list_devices">list_devices</a></li><li class="sub"><a href="#read">read</a></li><li class="sub"><a href="#write">write</a></li><li class="sub"><a href="#run_program">run_program</a></li><li><a href="#results">Results</a></li><li><a href="#tracing-mcp-calls-to-code">Tracing MCP calls to code</a></li></ul></aside>
 </div>
 <div class="search" role="dialog" aria-modal="true" aria-label="Search" hidden>
   <div class="search-box">

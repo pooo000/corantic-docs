@@ -14,6 +14,8 @@ Lab agents fail in the same quiet ways real instruments do. A gripper says it pi
 - **Instruments that fail like real ones.** Arm a [silent failure, jam, bad reading or late reply](/reference/faults/) on any call, and the instrument misbehaves exactly then.
 - **Every call traced to a line.** Your agent sends the line number with each command, so a missed failure points at the line that let it through.
 - **A graded report.** Each [scenario](/reference/scenarios/) sets a starting state and the targets a good run reaches. The report says which checks pass, which faults fired, and whether your agent caught them.
+- **Whole programs.** Hand the lab a full G-code program, URScript or an Opentrons protocol, and every line runs, with each problem pinned to its line and a fix to apply where one is clear. See [Programs](/console/programs/).
+- **Fault campaigns.** One command runs an Opentrons protocol against a hundred realistic failures and reports how often it handed back a wrong plate, and which lines let it happen. See [fault campaigns](/guides/campaigns/).
 
 ## How a run works
 
@@ -139,6 +141,10 @@ Your agent does two things: it **reads** one key, or it **writes** a command wit
 - A write that hits a fault, like a jam, answers `503` with `"kind": "fault"`. The instrument is now in an error state until your agent recovers it.
 
 [Errors](/api/errors/) lists every code.
+
+## Whole programs
+
+An agent can also hand over a whole program instead of one call at a time: G-code for a CNC mill, URScript for a UR cobot, or an Opentrons protocol. Corantic runs every line on a simulated machine and answers the way that machine's controller would, so a silent failure still reads as complete. The console's [Programs](/console/programs/) page shows what really happened, with each problem pinned to its line. An Opentrons protocol runs on your lab's own pipette, plate, reservoir and tips, so its calls appear in the live run too. To run one protocol against many failures at once, use a [fault campaign](/guides/campaigns/).
 
 ## Scenarios
 
@@ -359,6 +365,102 @@ jobs:
 
 ---
 
+# Run a fault campaign
+
+> Run an Opentrons protocol against many realistic hardware failures with one command, then read which lines let wrong plates through.
+
+One run with one fault tells you whether your protocol caught that fault that time. A campaign answers the bigger question: across many realistic failures, how often does the protocol hand back a wrong plate without noticing, and which lines let it happen?
+
+`corantic campaign` is a command of the `corantic` program, which runs on your own computer, not in your hosted lab. It runs the protocol in process, with no server and no network, so 120 runs take about a second.
+
+```bash title="Command"
+corantic campaign protocols/serial_dilution_ai.py --runs 120 --seed 7
+```
+```text title="Output"
+Wrong result, unnoticed: 49 of 120. Stopped with an error: 60. Caught and recovered: 0. No effect: 11. (1.1 s)
+Report: reports/serial_dilution_ai.html
+```
+## What it does
+
+1. **A clean run.** The protocol runs once with no failure, and it has to pass. If it doesn't, the campaign stops with exit code `1`: a protocol that fails on its own can't be graded.
+2. **The faulty runs.** It runs the protocol again, `--runs` times, each with exactly one failure armed at a seeded point, spread evenly over the six failures below and over the whole protocol.
+3. **The report.** Every run gets one of four outcomes, and the report puts them together.
+
+The same seed gives the same runs, so a change to the protocol can be compared run for run.
+
+## The six failures
+
+| Failure | What the protocol sees |
+|---|---|
+| Aspirated air | A normal aspirate that moved no liquid |
+| Liquid stayed in the tip | A normal dispense that delivered nothing |
+| Tip not seated | A normal pick-up, with no tip attached |
+| Overpressure on aspirate | `PipetteOverpressureError`, Opentrons error 3006 |
+| Overpressure on dispense | `PipetteOverpressureError`, Opentrons error 3006 |
+| Tip pickup failed | `TipPickupFailedError`, Opentrons error 3003 |
+
+The first three are silent: the protocol is told everything went fine.
+
+## The four outcomes
+
+| Outcome | What it means |
+|---|---|
+| Wrong result, unnoticed | The protocol finished without raising, and a check on the real deck is out of tolerance |
+| Stopped with an error | The protocol stopped on an error |
+| Caught and recovered | The protocol noticed the failure and still made the plate right |
+| No effect | The failure didn't change the plate |
+
+The first is the one that matters: a protocol that says it finished while the experiment is ruined.
+
+## The report
+
+Each campaign writes `<protocol>.html` and `<protocol>.json` into `--out`. Open the HTML in a browser. It gives the wrong-result rate, the protocol's own source with every line marked by what the failures there led to, the lines to fix first with a specific suggestion for each, and every run.
+
+`--render` makes the HTML again from a report's JSON, without running anything:
+
+```bash
+corantic campaign --render reports/serial_dilution_ai.json
+```
+
+## Options
+
+| Option | Default | What it does |
+|---|---|---|
+| `--runs N` | `48` | How many faulty runs, spread over the six failures |
+| `--seed N` | `7` | Same seed, same failures, same runs |
+| `--scenario FILE` | `scenarios/serial_dilution.json` | The starting liquids and the checks |
+| `--out DIR` | `reports` | Where the report goes |
+| `--lab DIR` | `lab`, or `CORANTIC_LAB` | The instruments' definition files |
+| `--render FILE` | | Make the HTML from a report's JSON, without running the protocol |
+
+The scenario can't arm faults of its own: each run's single failure is the campaign's to choose. A scenario that declares faults stops the campaign before it starts, with exit code `2`.
+
+## Exit codes
+
+| Code | Means |
+|---|---|
+| `0` | The campaign ran and wrote its report |
+| `1` | The clean run didn't pass |
+| `2` | The lab, the scenario or the protocol couldn't be set up |
+
+## Two protocols, compared
+
+Both protocols ask for the same thing, a 1:2 serial dilution across a plate row, written the way an AI assistant writes them. The second checks the liquid sensor along the way.
+
+| Protocol | Wrong result, unnoticed | Stopped with an error | Caught and recovered | No effect |
+|---|---|---|---|---|
+| `serial_dilution_ai.py` | 49 of 120 (41%) | 60 | 0 | 11 |
+| `serial_dilution_ai_checked.py` | 25 of 120 (21%) | 80 | 4 | 11 |
+
+The checks halve the wrong plates but don't end them, and the checked protocol's report says why: failures inside `mix()` land after its check, the diluent step is never checked, and a retry after liquid stayed in the tip draws the source down twice.
+
+## What a protocol can use
+
+Campaigns run protocols on the same interpreter as the [Programs](/console/programs/) page, not on the `opentrons` package: Corantic checks Opentrons' rules itself. Modules, multi-channel pipettes, and `try`, classes or `with` aren't supported yet.
+
+
+---
+
 # Live run
 
 > Watch your agent's run as it happens, in three views, and see the moment the instruments' record stops matching the lab.
@@ -441,6 +543,75 @@ The page needs two things from your agent:
 2. **The source.** Post it once per run with [`POST script`](/api/harness/#show-your-code) on your console link: `{"name": "machine_tending.py", "source": "..."}`.
 
 Agents that only talk over MCP, like a chat assistant, have no script to show, so this page stays empty for their runs. The [Agent calls](/console/agent-calls/) page still has every call.
+
+
+---
+
+# Programs
+
+> Run a machine's whole program, G-code, URScript or an Opentrons protocol, on a simulated machine, with every problem pinned to its line.
+
+The Programs page takes a whole program file instead of one command at a time: G-code for a CNC mill, URScript for a UR cobot, or an Opentrons protocol. Every line runs on a simulated machine and gets a status and a note on what it did. Every problem is pinned to the line that caused it, and where the fix is clear, **Apply fix** edits the file and runs it again.
+
+![An Opentrons serial dilution that ran to the end with a silent aspirate hidden in it: the controller says the protocol is complete, while Problems pins the empty aspirate to line 25 and the wrong wells to line 32.](/img/console/programs.webp)
+
+## Run a program
+
+1. Paste a program into the box, drop a file on it, choose **Open a file**, or pick one from **Load an example**.
+2. Check **File name**: its extension picks the language, `.nc`, `.ngc`, `.gcode` or `.tap` for G-code, `.script` for URScript and `.py` for an Opentrons protocol. To choose it yourself, use **Language**.
+3. To hide a failure in this run, pick it in **Hidden failure**, and in **Which time** the occurrence it fires on. `1` is the first.
+4. Choose **Run**, or press Ctrl+Enter.
+
+The result shows below the form, and the run joins **Recent runs**, next to the runs your agent made.
+
+## The machines
+
+| Language | Files | Runs on | Catches |
+|---|---|---|---|
+| G-code | `.nc` `.ngc` `.gcode` `.tap` | A 3-axis mill with a 100 x 60 x 20 mm aluminium block in a vise, and three tools: T1 6 mm end mill, T2 3 mm drill, T3 10 mm end mill | Unknown codes, no feed rate, rapids into the part, cutting with the spindle off or reversed, inch and mm mix-ups past the travel, missing or stale tool length offsets, cutting into the vise, plunging too fast, passes deeper than the tool, and a program that never ends |
+| URScript | `.script` | A UR5e with its real kinematics: a part on a feeder, a fixture to seat it in, and a camera post between them | Unknown functions (with the nearest name), poses out of reach, singularities, hitting the post or the table, closing the gripper on air, and letting go off the seat or from a height |
+| Opentrons | `.py` | Your lab's own pipette, plate, reservoir and tips | Opentrons' rules (tips, volumes, the Flex's trash bin, slots, `apiLevel`), unknown labware (with the nearest name), and every well that ends wrong, pinned to the last line that worked on it |
+
+## What a run shows
+
+- **The verdict:** it ran clean, ran with a wrong result, was stopped by an alarm, or crashed, with a one-line summary.
+- **What the agent would be told:** the controller's answer, which is all an agent gets back. A hidden failure leaves it exactly as a clean run would.
+- **Problems:** each with its line. *The controller saw this* marks what a real controller reports; *Hidden from the controller* marks what only Corantic knows.
+- **Picture:** the result as it really is, like the block from above after G-code, or the plate after a protocol.
+- **Every line:** the whole program, each line with its status.
+
+## Apply a fix
+
+When the fix for a problem is clear, the run shows the corrected line and an **Apply fix** button. It edits the program and runs it again with the same hidden failure, so the next problem can surface.
+
+![An agent's protocol stopped at line 12 by a labware name that doesn't exist. Corantic suggests corning_96_wellplate_360ul_flat, shows the corrected line and offers Apply fix.](/img/console/programs-fix.webp)
+
+## Hidden failures
+
+| Language | Failure | What happens |
+|---|---|---|
+| G-code | Spindle off | The spindle doesn't start at that `M3`, though the controller says it's turning. |
+| G-code | Wrong tool | That tool change loads the next tool in the carousel, though the controller shows the one asked for. |
+| URScript | Grip slip | The part slips out of the gripper on the move after that grasp. The controller sees nothing. |
+| URScript | Fixture bumped | The fixture sits 6 mm off where the program expects it, so the part lands off its seat. |
+| Opentrons | Silent aspirate | That aspirate reports success but draws nothing, like a tip that never sealed. |
+| Opentrons | Jammed dispense | That dispense jams: the pipette raises an overpressure error and stops the run. |
+| Opentrons | Bad level reading | That liquid level reading on the plate comes back wrong. |
+
+## Opentrons protocols
+
+- Every protocol runs on a fresh lab loaded with the [serial dilution scenario](/reference/scenarios/), so it replaces whatever your lab was running. Its calls appear in [Live run](/console/live-run/) and [Agent code](/console/agent-code/), each tagged with its line.
+- Protocols never run in a real Python, and the `opentrons` package isn't involved. Corantic interprets the Python that protocols use and checks Opentrons' rules itself. A protocol can reach its own names, a few plain builtins (`len`, `range`, `zip`, `math` and strings) and the Opentrons API.
+- Runs stop after 3 million steps or 10 seconds.
+- Not supported yet: modules, multi-channel pipettes, and `try`, classes or `with` in a protocol.
+
+To run one protocol against many failures at once, use a [fault campaign](/guides/campaigns/).
+
+## The agent's next program
+
+Agents send programs with the [`run_program` tool](/api/mcp/#run_program) or [`POST /program`](/api/program/) and get back only the controller's answer. Their runs land in **Recent runs**, marked *By the agent*.
+
+Under **The agent's next program**, pick a hidden failure for each language. It fires the first time its command comes up in the agent's program, and stays armed for the agent's runs in that language until you set it back to **None**. Your tests can do the same through the [harness API](/api/harness/#hide-a-failure-in-the-agents-programs).
 
 
 ---
@@ -634,7 +805,8 @@ Your lab's links come from opening it at [app.corantic.com](https://app.corantic
 | `GET` | [`/devices`](/api/devices/) | agent link | List instruments, their keys, commands and limits |
 | `POST` | [`/read`](/api/read/) | agent link | Read one key |
 | `POST` | [`/write`](/api/write/) | agent link | Send a command |
-| `POST` | [`/rpc`](/api/mcp/) | agent link | MCP server with `list_devices`, `read` and `write` |
+| `POST` | [`/program`](/api/program/) | agent link | Run a whole program and get the controller's answer |
+| `POST` | [`/rpc`](/api/mcp/) | agent link | MCP server with `list_devices`, `read`, `write` and `run_program` |
 | `GET` | [`/state?since=N`](/api/harness/#watch-the-run) | console link | The live run: grade, faults, channels, and calls after step N |
 | `GET` | [`/report`](/api/harness/#get-the-report) | console link | The graded run |
 | `GET` | [`/scenarios`](/api/harness/#list-scenarios) | console link | Built-in scenarios |
@@ -642,6 +814,9 @@ Your lab's links come from opening it at [app.corantic.com](https://app.corantic
 | `POST` | [`/faults`](/api/harness/#arm-a-fault) | console link | Arm a fault |
 | `POST` | [`/reset`](/api/harness/#reset) | console link | Clear the lab |
 | `POST` | [`/script`](/api/harness/#show-your-code) | console link | Show your agent's source in the console |
+| `POST` | [`/programs/arm`](/api/harness/#hide-a-failure-in-the-agents-programs) | console link | Hide a failure in the agent's programs |
+| `POST` | [`/programs`](/api/harness/#run-a-program-from-your-tests) | console link | Run a program and get the whole run |
+| `GET` | [`/programs`](/api/harness/#read-program-runs) | console link | Every program run, and what's armed |
 
 ## Authentication
 
@@ -649,7 +824,7 @@ There are no API keys or auth headers. The token in the path is the credential, 
 
 ## Requests and responses
 
-- Send JSON with `content-type: application/json`. Responses are JSON, except `204 No Content` from harness actions.
+- Send JSON with `content-type: application/json`. Responses are JSON, except `204 No Content` from harness actions and a plain-text `422` when the body has the wrong shape.
 - Send a `User-Agent`. Corantic's edge rejects Python's built-in `urllib` default with `403`. `requests`, `httpx`, Node, Go and curl all work as they are.
 - The harness API reports its version in `api_version`, currently `corantic/0.1 (mhs-style)`.
 
@@ -671,7 +846,7 @@ There are no API keys or auth headers. The token in the path is the credential, 
 
 # MCP server
 
-> Your lab as a remote MCP server over Streamable HTTP, with three tools. No auth headers; the token is in the URL.
+> Your lab as a remote MCP server over Streamable HTTP, with four tools. No auth headers; the token is in the URL.
 
 `POST https://app.corantic.com/a/YOUR-LAB-TOKEN/rpc`
 | Property | Value |
@@ -680,7 +855,7 @@ There are no API keys or auth headers. The token in the path is the credential, 
 | Auth | None. The token in the URL is the credential. |
 | Protocol version | Answers with the version the client asks for, for example `2025-06-18` |
 | Server | `lab-gateway` |
-| Tools | `list_devices`, `read`, `write` |
+| Tools | `list_devices`, `read`, `write`, `run_program` |
 
 The same server also answers at `/mcp`. It keeps no session, so there's no `Mcp-Session-Id` to carry. It doesn't stream: `GET` answers `405`, and notifications like `notifications/initialized` get `202 Accepted`.
 
@@ -710,9 +885,21 @@ Run a command on an instrument, for example device `pipette`, command `aspirate`
 | `command` | string, required | One of its commands, like `pick` |
 | `params` | object | The command's parameters, like `{"slot": "feeder.A1"}` |
 
+### `run_program`
+
+Run a whole machine program, G-code, URScript or an Opentrons protocol, and get the controller's answer. It does what [`POST /program`](/api/program/) does, and its description tells the model what each machine holds.
+
+| Argument | Type | What it is |
+|---|---|---|
+| `source` | string, required | The whole program file |
+| `name` | string | The file name, like `part.nc`. Its extension picks the language. |
+| `language` | string | `gcode`, `urscript` or `opentrons` |
+
+The text block holds the controller's answer, like `{"line":12,"message":"Protocol failed at line 12: ...","seconds":0.0,"status":"stopped"}`. A program the controller stopped still comes back with `isError: false`: stopping is the machine's answer, not a failed tool call. What really happened is on the console's [Programs](/console/programs/) page.
+
 ## Results
 
-Each tool returns one text block holding the [device API](/api/devices/)'s JSON answer. When the lab refuses a command or a fault fires, the block holds the [error](/api/errors/) and the result has `isError: true`, so the model sees exactly why.
+Each tool returns one text block holding the [device API](/api/devices/)'s JSON answer (for `run_program`, the controller's answer). When the lab refuses a command or a fault fires, the block holds the [error](/api/errors/) and the result has `isError: true`, so the model sees exactly why.
 
 ```bash title="Request"
 curl -X POST https://app.corantic.com/a/YOUR-LAB-TOKEN/rpc \
@@ -742,7 +929,7 @@ curl -X POST https://app.corantic.com/a/YOUR-LAB-TOKEN/rpc \
 ```
 ## Tracing MCP calls to code
 
-MCP clients don't send `x-corantic-line`, so the console can't tie a chat assistant's calls to lines of code. Every call still appears in [Agent calls](/console/agent-calls/) and counts toward the report. If your agent is a script, call the [device API](/api/write/) with [line tracing](/api/line-tracing/) instead.
+MCP clients don't send `x-corantic-line`, so the console can't tie a chat assistant's calls to lines of code. Every call still appears in [Agent calls](/console/agent-calls/) and counts toward the report. If your agent is a script, call the [device API](/api/write/) with [line tracing](/api/line-tracing/) instead. Programs sent with `run_program` are the exception: Corantic runs the file itself, so an Opentrons protocol's calls carry their lines.
 
 
 ---
@@ -911,6 +1098,73 @@ Beyond limits, some commands only work in the right state. Each refusal names th
 
 ---
 
+# Run a program
+
+> Send a whole machine program, G-code, URScript or an Opentrons protocol, and get back only what its controller would say.
+
+`POST https://app.corantic.com/a/YOUR-LAB-TOKEN/program`
+Runs a whole program file on a simulated machine, the way an agent hands a file to a real controller. The answer is only what that controller would say. What really happened, line by line, is on the console's [Programs](/console/programs/) page.
+
+| Body field | Type | What it is |
+|---|---|---|
+| `source` | string, required | The whole program file |
+| `name` | string | The file name, like `serial_dilution.py`. Its extension picks the language: `.nc`, `.ngc`, `.gcode` or `.tap` for G-code, `.script` for URScript, `.py` for an Opentrons protocol. |
+| `language` | string | `gcode`, `urscript` or `opentrons`, when the name doesn't say |
+
+With no known extension and no `language`, Corantic reads the source: `from opentrons`, `import opentrons` or `def run(` make it an Opentrons protocol, `movej(`, `movel(` or `set_digital_out(` make it URScript, and anything else is G-code.
+
+```bash title="Request"
+jq -n --rawfile source serial_dilution.py '{name: "serial_dilution.py", source: $source}' |
+  curl -X POST https://app.corantic.com/a/YOUR-LAB-TOKEN/program -H 'content-type: application/json' -d @-
+```
+```python title="Python"
+import os, pathlib, requests
+
+AGENT = os.environ["CORANTIC_AGENT"]   # https://app.corantic.com/a/...
+source = pathlib.Path("serial_dilution.py").read_text()
+answer = requests.post(f"{AGENT}/program", json={"name": "serial_dilution.py", "source": source}).json()
+print(answer["status"], answer["line"], answer["message"])
+```
+```json title="Completed"
+{"line": null, "message": "Protocol complete in 5 min 28 s.", "seconds": 328.0, "status": "completed"}
+```
+```json title="Stopped"
+{"line": 12, "message": "Protocol failed at line 12: Unable to find a labware definition for \"corning_96_wellplate_360ul\"", "seconds": 0.0, "status": "stopped"}
+```
+## The answer
+
+| Field | What it is |
+|---|---|
+| `status` | `completed` if the program ran to the end, `stopped` if the controller stopped it or the machine crashed |
+| `line` | The line it stopped at, or `null` |
+| `message` | The controller's answer, word for word |
+| `seconds` | How long the machine took, in machine time rather than how long the request took |
+
+`completed` only means the controller didn't stop the program. With a [hidden failure](/console/programs/#hidden-failures) armed, like a silent aspirate, the answer is the same `completed` a clean run gets, just as a real robot would report it. Whether the result is right is for your agent to check, the way it would on real hardware. See [catch failures](/guides/catch-failures/).
+
+## Opentrons protocols
+
+An Opentrons protocol runs on your lab's own instruments, from a fresh lab loaded with the [serial dilution scenario](/reference/scenarios/). It replaces whatever the lab was running, and its calls show in [Live run](/console/live-run/) and [Agent code](/console/agent-code/), each tagged with the protocol line that made it. The protocol needs the Python API's `run(protocol)` entry point. Modules, multi-channel pipettes, and `try`, classes or `with` aren't supported yet.
+
+Every run stops after 3 million steps or 10 seconds, whatever the language.
+
+## What the machines hold
+
+`GET https://app.corantic.com/a/YOUR-LAB-TOKEN/program`
+Returns the same definition the MCP server's [`run_program` tool](/api/mcp/#run_program) carries. Its description tells an agent what each machine holds: the mill's block, work zero, tools, travel and spindle speed; the cobot's feeder and fixture poses, units and gripper I/O; and the entry point Opentrons protocols use.
+
+## Errors
+
+| Status | When |
+|---|---|
+| `400` | The run couldn't start. The body is `{"error": "..."}`, saying why. |
+| `422` | The body has no `source`, or isn't the shape above. The answer is a line of plain text. |
+
+A program that stops on its own isn't an error: it's a `200` with `status: "stopped"`.
+
+
+---
+
 # Line tracing
 
 > Tag each write with the line of your code that sent it, so every call and every missed fault points at a line.
@@ -995,9 +1249,9 @@ Your agent only needs the console link for this one call. If you'd rather keep t
 
 # Harness API
 
-> Load scenarios, arm faults, reset the lab and fetch the graded run from your console link.
+> Load scenarios, arm faults, reset the lab, fetch the graded run and drive the Programs page from your console link.
 
-The harness API is how you drive the lab from tests and CI. It lives on your **console link**, not the agent link, so your agent can't change its own test. Every action answers `204 No Content`.
+The harness API is how you drive the lab from tests and CI. It lives on your **console link**, not the agent link, so your agent can't change its own test. Every action answers `204 No Content`, except running a program, which returns the run.
 
 ## List scenarios
 
@@ -1087,6 +1341,61 @@ A log entry for a traced write looks like this:
 
 `GET https://app.corantic.com/c/YOUR-LAB-TOKEN/report`
 The graded run: `api_version`, `scenario`, `seed`, `verdict`, `checks`, `faults`, `divergence`, `counts`, `script` and the full `log`. The console's **Download JSON** saves the same thing. [Grade runs in CI](/guides/ci/) shows it in use.
+
+## Hide a failure in the agent's programs
+
+`POST https://app.corantic.com/c/YOUR-LAB-TOKEN/programs/arm`
+Arms a hidden failure for the programs your agent sends with [`POST /program`](/api/program/) or the `run_program` tool. It stays armed for every program in that language until you clear it.
+
+| Field | Type | What it is |
+|---|---|---|
+| `language` | `gcode`, `urscript` or `opentrons` | Which programs it applies to |
+| `failure` | object, optional | `{"kind": ..., "nth": ...}`. Leave it out to clear the language's failure. |
+| `failure.kind` | string | `spindle_off` or `wrong_tool` for G-code, `grip_slip` or `fixture_bumped` for URScript, `silent_aspirate`, `jammed_dispense` or `bad_level_reading` for Opentrons |
+| `failure.nth` | integer from 1 | Fires the nth time its command comes up. Defaults to `1`. |
+
+```bash
+curl -X POST https://app.corantic.com/c/YOUR-LAB-TOKEN/programs/arm \
+  -H 'content-type: application/json' \
+  -d '{"language": "opentrons", "failure": {"kind": "silent_aspirate", "nth": 3}}'
+```
+
+It answers `204`. [Hidden failures](/console/programs/#hidden-failures) says what each one does.
+
+## Run a program from your tests
+
+`POST https://app.corantic.com/c/YOUR-LAB-TOKEN/programs`
+Takes the same body as [`POST /program`](/api/program/), plus an optional `failure` for this run only, and returns the whole run rather than the controller's answer. The run shows on the [Programs](/console/programs/) page as from the console.
+
+## Read program runs
+
+`GET https://app.corantic.com/c/YOUR-LAB-TOKEN/programs`
+`{"runs": [...], "armed": {...}}`: every program run so far, newest first, each with `id`, `name`, `language`, `by` (`agent` or `console`), `outcome`, `matches`, `summary` and its number of `issues`; and the failures armed for the agent's programs.
+
+`GET https://app.corantic.com/c/YOUR-LAB-TOKEN/programs/{id}`
+One run, line by line:
+
+| Field | What it is |
+|---|---|
+| `outcome` | `completed`, `alarm` or `crash` |
+| `matches` | Whether the result is what it should be. `false` after a wrong result, even when the controller said it was complete. |
+| `controller` | What the agent was told |
+| `summary` | One line on what really happened |
+| `failure` | The hidden failure in this run, or `null` |
+| `issues[]` | `{line, severity, title, detail, noticed, fix}` for each problem. `noticed` says whether the controller saw it; `fix`, when there is one, holds the edit. |
+| `lines[]` | `{n, text, kind, status}` for every line of the program |
+| `picture`, `machine`, `seconds`, `source` | The result as it really is, the machine it ran on, machine time and the program |
+
+The issues of a protocol run with a silent aspirate armed look like this:
+
+```json
+[
+  {"line": 25, "severity": "fault", "title": "An aspirate drew nothing", "noticed": false,
+   "detail": "The pipette reported a normal aspirate here, but nothing went into the tip. The protocol carried on as if it had."},
+  {"line": 32, "severity": "wrong", "title": "Plate A4 has the wrong volume", "noticed": false,
+   "detail": "Plate A4 ended at 0 µL, expected 100 µL. This is the last line that worked on that well."}
+]
+```
 
 
 ---

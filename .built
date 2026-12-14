@@ -12,6 +12,8 @@ api/mcp.md
 api/mcp/index.html
 api/overview.md
 api/overview/index.html
+api/program.md
+api/program/index.html
 api/read.md
 api/read/index.html
 api/write.md
@@ -31,6 +33,8 @@ console/instruments.md
 console/instruments/index.html
 console/live-run.md
 console/live-run/index.html
+console/programs.md
+console/programs/index.html
 console/report.md
 console/report/index.html
 console/scenarios.md
@@ -39,6 +43,8 @@ console/settings.md
 console/settings/index.html
 favicon-32.png
 favicon.svg
+guides/campaigns.md
+guides/campaigns/index.html
 guides/catch-failures.md
 guides/catch-failures/index.html
 guides/ci.md
@@ -54,6 +60,8 @@ img/console/invite.webp
 img/console/live-cellmap.webp
 img/console/live-flow.webp
 img/console/live-timeline.webp
+img/console/programs-fix.webp
+img/console/programs.webp
 img/console/report.webp
 img/console/scenarios.webp
 img/console/settings.webp

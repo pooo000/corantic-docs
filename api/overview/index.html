@@ -36,7 +36,7 @@
   </div>
 </header>
 <div class="shell">
-  <aside class="sidebar" id="sidebar" aria-label="Pages"><nav><div class="nav-group"><p class="nav-title">Get started</p><ul><li><a href="/"><span>Introduction</span></a></li><li><a href="/quickstart/"><span>Quickstart</span></a></li><li><a href="/how-it-works/"><span>How it works</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Guides</p><ul><li><a href="/guides/catch-failures/"><span>Catch failures</span></a></li><li><a href="/guides/ci/"><span>Grade runs in CI</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Console</p><ul><li><a href="/console/live-run/"><span>Live run</span></a></li><li><a href="/console/agent-calls/"><span>Agent calls</span></a></li><li><a href="/console/agent-code/"><span>Agent code</span></a></li><li><a href="/console/report/"><span>Report</span></a></li><li><a href="/console/instruments/"><span>Instruments</span></a></li><li><a href="/console/scenarios/"><span>Scenarios</span></a></li><li><a href="/console/faults/"><span>Faults</span></a></li><li><a href="/console/connect/"><span>Connect an agent</span></a></li><li><a href="/console/settings/"><span>Settings</span></a></li></ul></div><div class="nav-group"><p class="nav-title">API reference</p><ul><li><a href="/api/overview/" aria-current="page"><span>Overview</span></a></li><li><a href="/api/mcp/"><span>MCP server</span></a></li><li><a href="/api/devices/"><span>GET /devices</span></a></li><li><a href="/api/read/"><span>POST /read</span></a></li><li><a href="/api/write/"><span>POST /write</span></a></li><li><a href="/api/line-tracing/"><span>Line tracing</span></a></li><li><a href="/api/harness/"><span>Harness API</span></a></li><li><a href="/api/errors/"><span>Errors</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Reference</p><ul><li><a href="/reference/cobot-cell/"><span>Cobot cell instruments</span></a></li><li><a href="/reference/pipette-cell/"><span>Pipette cell instruments</span></a></li><li><a href="/reference/faults/"><span>Faults</span></a></li><li><a href="/reference/scenarios/"><span>Scenarios</span></a></li></ul></div></nav></aside>
+  <aside class="sidebar" id="sidebar" aria-label="Pages"><nav><div class="nav-group"><p class="nav-title">Get started</p><ul><li><a href="/"><span>Introduction</span></a></li><li><a href="/quickstart/"><span>Quickstart</span></a></li><li><a href="/how-it-works/"><span>How it works</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Guides</p><ul><li><a href="/guides/catch-failures/"><span>Catch failures</span></a></li><li><a href="/guides/ci/"><span>Grade runs in CI</span></a></li><li><a href="/guides/campaigns/"><span>Fault campaigns</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Console</p><ul><li><a href="/console/live-run/"><span>Live run</span></a></li><li><a href="/console/agent-calls/"><span>Agent calls</span></a></li><li><a href="/console/agent-code/"><span>Agent code</span></a></li><li><a href="/console/programs/"><span>Programs</span></a></li><li><a href="/console/report/"><span>Report</span></a></li><li><a href="/console/instruments/"><span>Instruments</span></a></li><li><a href="/console/scenarios/"><span>Scenarios</span></a></li><li><a href="/console/faults/"><span>Faults</span></a></li><li><a href="/console/connect/"><span>Connect an agent</span></a></li><li><a href="/console/settings/"><span>Settings</span></a></li></ul></div><div class="nav-group"><p class="nav-title">API reference</p><ul><li><a href="/api/overview/" aria-current="page"><span>Overview</span></a></li><li><a href="/api/mcp/"><span>MCP server</span></a></li><li><a href="/api/devices/"><span>GET /devices</span></a></li><li><a href="/api/read/"><span>POST /read</span></a></li><li><a href="/api/write/"><span>POST /write</span></a></li><li><a href="/api/program/"><span>POST /program</span></a></li><li><a href="/api/line-tracing/"><span>Line tracing</span></a></li><li><a href="/api/harness/"><span>Harness API</span></a></li><li><a href="/api/errors/"><span>Errors</span></a></li></ul></div><div class="nav-group"><p class="nav-title">Reference</p><ul><li><a href="/reference/cobot-cell/"><span>Cobot cell instruments</span></a></li><li><a href="/reference/pipette-cell/"><span>Pipette cell instruments</span></a></li><li><a href="/reference/faults/"><span>Faults</span></a></li><li><a href="/reference/scenarios/"><span>Scenarios</span></a></li></ul></div></nav></aside>
   <div class="scrim" hidden></div>
   <main class="main" id="content">
     <article class="doc">
@@ -99,9 +99,15 @@
 </tr>
 <tr>
 <td><code>POST</code></td>
+<td><a href="/api/program/"><code>/program</code></a></td>
+<td>agent link</td>
+<td>Run a whole program and get the controller's answer</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
 <td><a href="/api/mcp/"><code>/rpc</code></a></td>
 <td>agent link</td>
-<td>MCP server with <code>list_devices</code>, <code>read</code> and <code>write</code></td>
+<td>MCP server with <code>list_devices</code>, <code>read</code>, <code>write</code> and <code>run_program</code></td>
 </tr>
 <tr>
 <td><code>GET</code></td>
@@ -145,13 +151,31 @@
 <td>console link</td>
 <td>Show your agent's source in the console</td>
 </tr>
+<tr>
+<td><code>POST</code></td>
+<td><a href="/api/harness/#hide-a-failure-in-the-agents-programs"><code>/programs/arm</code></a></td>
+<td>console link</td>
+<td>Hide a failure in the agent's programs</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><a href="/api/harness/#run-a-program-from-your-tests"><code>/programs</code></a></td>
+<td>console link</td>
+<td>Run a program and get the whole run</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><a href="/api/harness/#read-program-runs"><code>/programs</code></a></td>
+<td>console link</td>
+<td>Every program run, and what's armed</td>
+</tr>
 </tbody>
 </table></div>
 <h2 id="authentication">Authentication</h2>
 <p>There are no API keys or auth headers. The token in the path is the credential, so anyone with a link can use it. Keep links out of code you share, logs and screenshots, and load them from secrets or environment variables.</p>
 <h2 id="requests-and-responses">Requests and responses</h2>
 <ul>
-<li>Send JSON with <code>content-type: application/json</code>. Responses are JSON, except <code>204 No Content</code> from harness actions.</li>
+<li>Send JSON with <code>content-type: application/json</code>. Responses are JSON, except <code>204 No Content</code> from harness actions and a plain-text <code>422</code> when the body has the wrong shape.</li>
 <li>Send a <code>User-Agent</code>. Corantic's edge rejects Python's built-in <code>urllib</code> default with <code>403</code>. <code>requests</code>, <code>httpx</code>, Node, Go and curl all work as they are.</li>
 <li>The harness API reports its version in <code>api_version</code>, currently <code>corantic/0.1 (mhs-style)</code>.</li>
 </ul>

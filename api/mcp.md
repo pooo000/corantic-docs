@@ -1,6 +1,6 @@
 # MCP server
 
-> Your lab as a remote MCP server over Streamable HTTP, with three tools. No auth headers; the token is in the URL.
+> Your lab as a remote MCP server over Streamable HTTP, with four tools. No auth headers; the token is in the URL.
 
 `POST https://app.corantic.com/a/YOUR-LAB-TOKEN/rpc`
 | Property | Value |
@@ -9,7 +9,7 @@
 | Auth | None. The token in the URL is the credential. |
 | Protocol version | Answers with the version the client asks for, for example `2025-06-18` |
 | Server | `lab-gateway` |
-| Tools | `list_devices`, `read`, `write` |
+| Tools | `list_devices`, `read`, `write`, `run_program` |
 
 The same server also answers at `/mcp`. It keeps no session, so there's no `Mcp-Session-Id` to carry. It doesn't stream: `GET` answers `405`, and notifications like `notifications/initialized` get `202 Accepted`.
 
@@ -39,9 +39,21 @@ Run a command on an instrument, for example device `pipette`, command `aspirate`
 | `command` | string, required | One of its commands, like `pick` |
 | `params` | object | The command's parameters, like `{"slot": "feeder.A1"}` |
 
+### `run_program`
+
+Run a whole machine program, G-code, URScript or an Opentrons protocol, and get the controller's answer. It does what [`POST /program`](/api/program/) does, and its description tells the model what each machine holds.
+
+| Argument | Type | What it is |
+|---|---|---|
+| `source` | string, required | The whole program file |
+| `name` | string | The file name, like `part.nc`. Its extension picks the language. |
+| `language` | string | `gcode`, `urscript` or `opentrons` |
+
+The text block holds the controller's answer, like `{"line":12,"message":"Protocol failed at line 12: ...","seconds":0.0,"status":"stopped"}`. A program the controller stopped still comes back with `isError: false`: stopping is the machine's answer, not a failed tool call. What really happened is on the console's [Programs](/console/programs/) page.
+
 ## Results
 
-Each tool returns one text block holding the [device API](/api/devices/)'s JSON answer. When the lab refuses a command or a fault fires, the block holds the [error](/api/errors/) and the result has `isError: true`, so the model sees exactly why.
+Each tool returns one text block holding the [device API](/api/devices/)'s JSON answer (for `run_program`, the controller's answer). When the lab refuses a command or a fault fires, the block holds the [error](/api/errors/) and the result has `isError: true`, so the model sees exactly why.
 
 ```bash title="Request"
 curl -X POST https://app.corantic.com/a/YOUR-LAB-TOKEN/rpc \
@@ -71,4 +83,4 @@ curl -X POST https://app.corantic.com/a/YOUR-LAB-TOKEN/rpc \
 ```
 ## Tracing MCP calls to code
 
-MCP clients don't send `x-corantic-line`, so the console can't tie a chat assistant's calls to lines of code. Every call still appears in [Agent calls](/console/agent-calls/) and counts toward the report. If your agent is a script, call the [device API](/api/write/) with [line tracing](/api/line-tracing/) instead.
+MCP clients don't send `x-corantic-line`, so the console can't tie a chat assistant's calls to lines of code. Every call still appears in [Agent calls](/console/agent-calls/) and counts toward the report. If your agent is a script, call the [device API](/api/write/) with [line tracing](/api/line-tracing/) instead. Programs sent with `run_program` are the exception: Corantic runs the file itself, so an Opentrons protocol's calls carry their lines.

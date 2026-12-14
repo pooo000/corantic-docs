@@ -44,6 +44,10 @@ Your agent does two things: it **reads** one key, or it **writes** a command wit
 
 [Errors](/api/errors/) lists every code.
 
+## Whole programs
+
+An agent can also hand over a whole program instead of one call at a time: G-code for a CNC mill, URScript for a UR cobot, or an Opentrons protocol. Corantic runs every line on a simulated machine and answers the way that machine's controller would, so a silent failure still reads as complete. The console's [Programs](/console/programs/) page shows what really happened, with each problem pinned to its line. An Opentrons protocol runs on your lab's own pipette, plate, reservoir and tips, so its calls appear in the live run too. To run one protocol against many failures at once, use a [fault campaign](/guides/campaigns/).
+
 ## Scenarios
 
 A [scenario](/reference/scenarios/) is a starting state, the targets a good run reaches, and the faults to arm. Loading one resets the lab, sets the starting values and arms its faults. Corantic ships two: **cobot machine tending** and **serial dilution**. You can load your own JSON through the [harness API](/api/harness/#load-a-scenario).

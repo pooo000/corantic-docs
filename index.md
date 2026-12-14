@@ -14,6 +14,8 @@ Lab agents fail in the same quiet ways real instruments do. A gripper says it pi
 - **Instruments that fail like real ones.** Arm a [silent failure, jam, bad reading or late reply](/reference/faults/) on any call, and the instrument misbehaves exactly then.
 - **Every call traced to a line.** Your agent sends the line number with each command, so a missed failure points at the line that let it through.
 - **A graded report.** Each [scenario](/reference/scenarios/) sets a starting state and the targets a good run reaches. The report says which checks pass, which faults fired, and whether your agent caught them.
+- **Whole programs.** Hand the lab a full G-code program, URScript or an Opentrons protocol, and every line runs, with each problem pinned to its line and a fix to apply where one is clear. See [Programs](/console/programs/).
+- **Fault campaigns.** One command runs an Opentrons protocol against a hundred realistic failures and reports how often it handed back a wrong plate, and which lines let it happen. See [fault campaigns](/guides/campaigns/).
 
 ## How a run works
 
