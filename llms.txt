@@ -1,0 +1,49 @@
+# corantic docs
+
+> Corantic is a sandbox of simulated lab instruments that fail on purpose. Point your lab agent at it, run your protocol, and see which line of code let a failure through.
+
+## Get started
+
+- [Introduction](https://docs.corantic.com/index.md): Corantic is a sandbox of simulated lab instruments that fail on purpose. Point your lab agent at it, run your protocol, and see which line of code let a failure through.
+- [Quickstart](https://docs.corantic.com/quickstart.md): Open a lab, connect your agent, run the machine-tending scenario and read the report.
+- [How it works](https://docs.corantic.com/how-it-works.md): The lab, its two links, instruments that report one thing and do another, faults, line tracing and grading.
+
+## Guides
+
+- [Catch failures](https://docs.corantic.com/guides/catch-failures.md): Agents miss failures because they trust "ok". Check a sensor after every command that should change something, recover from jams, and never resend a slow command blind.
+- [Grade runs in CI](https://docs.corantic.com/guides/ci.md): Load a scenario, run your agent, fetch the report and fail the build when a check fails or a fault gets past.
+
+## Console
+
+- [Live run](https://docs.corantic.com/console/live-run.md): Watch your agent's run as it happens, in three views, and see the moment the instruments' record stops matching the lab.
+- [Agent calls](https://docs.corantic.com/console/agent-calls.md): Every read and write your agent sent this run, in order, and what each one changed.
+- [Agent code](https://docs.corantic.com/console/agent-code.md): Your agent's script with every line's calls, and the line where a fault got through.
+- [Report](https://docs.corantic.com/console/report.md): The run graded against the scenario's targets, every fault and whether your agent caught it, and where the record is wrong.
+- [Instruments](https://docs.corantic.com/console/instruments.md): Every instrument in your lab, its commands, and each channel's reported and actual value.
+- [Scenarios](https://docs.corantic.com/console/scenarios.md): Load a scenario to reset the lab to its starting state, arm its faults and grade the run against its targets.
+- [Faults](https://docs.corantic.com/console/faults.md): Make an instrument misbehave on purpose, on the call you choose, then see whether your agent notices.
+- [Connect an agent](https://docs.corantic.com/console/connect.md): Three ways to point your agent at the lab instead of real instruments.
+- [Settings](https://docs.corantic.com/console/settings.md): How the console looks, and which view of a run it opens with. Your choices are saved in this browser.
+
+## API reference
+
+- [API overview](https://docs.corantic.com/api/overview.md): Two base URLs, JSON in and out, and a secret token in the path instead of an API key.
+- [MCP server](https://docs.corantic.com/api/mcp.md): Your lab as a remote MCP server over Streamable HTTP, with three tools. No auth headers; the token is in the URL.
+- [List devices](https://docs.corantic.com/api/devices.md): Every instrument in the lab, with the keys it reads, the commands it takes and its limits.
+- [Read a value](https://docs.corantic.com/api/read.md): Read one key from one instrument.
+- [Send a command](https://docs.corantic.com/api/write.md): Run one command on one instrument, optionally tagged with the line of code that sent it.
+- [Line tracing](https://docs.corantic.com/api/line-tracing.md): Tag each write with the line of your code that sent it, so every call and every missed fault points at a line.
+- [Harness API](https://docs.corantic.com/api/harness.md): Load scenarios, arm faults, reset the lab and fetch the graded run from your console link.
+- [Errors](https://docs.corantic.com/api/errors.md): Every device API error has a code, a detail that says what was wrong, and a kind that says whether to fix the call or recover the instrument.
+
+## Reference
+
+- [Cobot cell](https://docs.corantic.com/reference/cobot-cell.md): A CNC mill, a cobot that tends it, a feeder of raw blanks and an out tray with a gauge.
+- [Pipette robot cell](https://docs.corantic.com/reference/pipette-cell.md): A single-channel pipette, a 96-well plate, a plate reader, a 12-column reservoir and a tip rack.
+- [Faults](https://docs.corantic.com/reference/faults.md): Four ways an instrument can fail on purpose, what your agent sees for each, and how the lab grades the response.
+- [Scenarios](https://docs.corantic.com/reference/scenarios.md): The two built-in scenarios, their starting states and targets, and the JSON format for writing your own.
+
+## Optional
+
+- [Integrations](https://integrations.corantic.com/llms.txt): set-up guides for Claude, ChatGPT, Claude Code, Codex, Cursor and other agents
+- [Full docs as one file](https://docs.corantic.com/llms-full.txt)

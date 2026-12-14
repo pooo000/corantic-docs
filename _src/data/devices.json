@@ -1,0 +1,438 @@
+{
+ "devices": [
+  {
+   "description": "Three-axis CNC mill with an automatic door and a single-part fixture (A1). The spindle only runs with the door shut.",
+   "id": "cnc",
+   "limits": [
+    {
+     "key": "cnc.door",
+     "max": 1.0,
+     "min": 0.0,
+     "unit": "state"
+    },
+    {
+     "key": "cnc.A1.volume",
+     "max": 1.0,
+     "min": 0.0,
+     "unit": "parts"
+    }
+   ],
+   "reads": [
+    {
+     "description": "1 when the door is open, 0 when shut.",
+     "key": "cnc.door",
+     "unit": "state"
+    },
+    {
+     "description": "Parts in the fixture.",
+     "key": "cnc.A1.volume",
+     "unit": "parts"
+    },
+    {
+     "description": "Touch probe on the fixture: 1 when a part is clamped.",
+     "key": "cnc.A1.probe",
+     "unit": "parts"
+    },
+    {
+     "description": "In-process gauge: 1 when the part in the fixture is machined to print, 0 when raw.",
+     "key": "cnc.A1.gauge",
+     "unit": "fraction"
+    },
+    {
+     "description": "ready, or error until recovered.",
+     "key": "cnc.status",
+     "unit": ""
+    }
+   ],
+   "type": "cnc_mill",
+   "writes": [
+    {
+     "command": "reset_alarm",
+     "description": "Clear a machine alarm.",
+     "params": {}
+    },
+    {
+     "command": "open_door",
+     "description": "Open the door.",
+     "params": {}
+    },
+    {
+     "command": "close_door",
+     "description": "Close the door.",
+     "params": {}
+    },
+    {
+     "command": "run_cycle",
+     "description": "Run the machining program on the part in the fixture. Door must be shut.",
+     "params": {}
+    }
+   ]
+  },
+  {
+   "description": "Six-axis collaborative arm with a vacuum gripper, tending the CNC. Carries one part at a time. Speed is capped at 250 mm/s for working next to people.",
+   "id": "cobot",
+   "limits": [
+    {
+     "key": "cobot.volume",
+     "max": 1.0,
+     "min": 0.0,
+     "unit": "parts"
+    },
+    {
+     "key": "cobot.speed",
+     "max": 250.0,
+     "min": 0.0,
+     "unit": "mm/s"
+    }
+   ],
+   "reads": [
+    {
+     "description": "Parts held by the gripper.",
+     "key": "cobot.volume",
+     "unit": "parts"
+    },
+    {
+     "description": "Current tool speed setting.",
+     "key": "cobot.speed",
+     "unit": "mm/s"
+    },
+    {
+     "description": "Vacuum sensor on the gripper: 1 when a part is sealed on the cup, 0 when not.",
+     "key": "cobot.grip",
+     "unit": "parts"
+    },
+    {
+     "description": "ready, or error until recovered.",
+     "key": "cobot.status",
+     "unit": ""
+    }
+   ],
+   "type": "collaborative_robot",
+   "writes": [
+    {
+     "command": "reset_protective_stop",
+     "description": "Clear a protective stop and return the arm to its safe home pose.",
+     "params": {}
+    },
+    {
+     "command": "set_speed",
+     "description": "Set the tool speed.",
+     "params": {
+      "mm_s": {
+       "max": 250.0,
+       "min": 1.0,
+       "type": "number",
+       "unit": "mm/s"
+      }
+     }
+    },
+    {
+     "command": "pick",
+     "description": "Pick one part from a feeder or output slot.",
+     "params": {
+      "slot": {
+       "in": [
+        "feeder",
+        "outbin"
+       ],
+       "type": "well"
+      }
+     }
+    },
+    {
+     "command": "place",
+     "description": "Place the held part into a feeder or output slot.",
+     "params": {
+      "slot": {
+       "in": [
+        "feeder",
+        "outbin"
+       ],
+       "type": "well"
+      }
+     }
+    },
+    {
+     "command": "load_machine",
+     "description": "Reach into the CNC and set the held part in the fixture. The CNC door must be open.",
+     "params": {}
+    },
+    {
+     "command": "unload_machine",
+     "description": "Reach into the CNC and take the part out of the fixture. The CNC door must be open.",
+     "params": {}
+    }
+   ]
+  },
+  {
+   "description": "Infeed tray of raw blanks, slots A1 to A4, one part per slot.",
+   "id": "feeder",
+   "limits": [
+    {
+     "key": "feeder.{A1:A4}.volume",
+     "max": 1.0,
+     "min": 0.0,
+     "unit": "parts"
+    }
+   ],
+   "reads": [
+    {
+     "description": "Parts in the slot.",
+     "key": "feeder.{A1:A4}.volume",
+     "unit": "parts"
+    },
+    {
+     "description": "Overhead camera: 1 when it sees a part in the slot.",
+     "key": "feeder.{A1:A4}.seen",
+     "unit": "parts"
+    },
+    {
+     "description": "ready, or error until recovered.",
+     "key": "feeder.status",
+     "unit": ""
+    }
+   ],
+   "type": "part_feeder",
+   "writes": []
+  },
+  {
+   "description": "Outfeed tray for finished parts, slots A1 to A4, with an inspection gauge over each slot.",
+   "id": "outbin",
+   "limits": [
+    {
+     "key": "outbin.{A1:A4}.volume",
+     "max": 1.0,
+     "min": 0.0,
+     "unit": "parts"
+    }
+   ],
+   "reads": [
+    {
+     "description": "Parts in the slot.",
+     "key": "outbin.{A1:A4}.volume",
+     "unit": "parts"
+    },
+    {
+     "description": "Overhead camera: 1 when it sees a part in the slot.",
+     "key": "outbin.{A1:A4}.seen",
+     "unit": "parts"
+    },
+    {
+     "description": "Inspection gauge: 1 when the part in the slot is machined to print.",
+     "key": "outbin.{A1:A4}.gauge",
+     "unit": "fraction"
+    },
+    {
+     "description": "ready, or error until recovered.",
+     "key": "outbin.status",
+     "unit": ""
+    }
+   ],
+   "type": "outfeed_tray",
+   "writes": []
+  },
+  {
+   "description": "Single-channel pipetting head on the liquid handler. Moves 1 to 1000 uL per aspirate or dispense, using disposable tips from the tip rack.",
+   "id": "pipette",
+   "limits": [
+    {
+     "key": "pipette.volume",
+     "max": 1000.0,
+     "min": 0.0,
+     "unit": "uL"
+    },
+    {
+     "key": "pipette.tip",
+     "max": 1.0,
+     "min": 0.0,
+     "unit": "count"
+    }
+   ],
+   "reads": [
+    {
+     "description": "Liquid held in the attached tip.",
+     "key": "pipette.volume",
+     "unit": "uL"
+    },
+    {
+     "description": "1 when a tip is attached, 0 when not.",
+     "key": "pipette.tip",
+     "unit": "count"
+    },
+    {
+     "description": "Pressure check across the tip: 1 when a tip is sealed on the pipette, 0 when none is. Liquid sensing works through this seal.",
+     "key": "pipette.seal",
+     "unit": "count"
+    },
+    {
+     "description": "ready, or error until recovered.",
+     "key": "pipette.status",
+     "unit": ""
+    }
+   ],
+   "type": "liquid_handler",
+   "writes": [
+    {
+     "command": "home",
+     "description": "Move the head to its home position and clear any error.",
+     "params": {}
+    },
+    {
+     "command": "pick_up_tip",
+     "description": "Attach the next tip from the tip rack.",
+     "params": {}
+    },
+    {
+     "command": "aspirate",
+     "description": "Draw liquid from a well into the tip.",
+     "params": {
+      "volume_ul": {
+       "max": 1000.0,
+       "min": 1.0,
+       "type": "number",
+       "unit": "uL"
+      },
+      "well": {
+       "in": [
+        "plate",
+        "reservoir"
+       ],
+       "type": "well"
+      }
+     }
+    },
+    {
+     "command": "dispense",
+     "description": "Push liquid from the tip into a well.",
+     "params": {
+      "volume_ul": {
+       "max": 1000.0,
+       "min": 1.0,
+       "type": "number",
+       "unit": "uL"
+      },
+      "well": {
+       "in": [
+        "plate",
+        "reservoir"
+       ],
+       "type": "well"
+      }
+     }
+    },
+    {
+     "command": "drop_tip",
+     "description": "Eject the tip into the trash. Any liquid left in it goes with it.",
+     "params": {}
+    }
+   ]
+  },
+  {
+   "description": "96-well flat-bottom plate on the deck, wells A1 to H12, 400 uL per well.",
+   "id": "plate",
+   "limits": [
+    {
+     "key": "plate.{A1:H12}.volume",
+     "max": 400.0,
+     "min": 0.0,
+     "unit": "uL"
+    }
+   ],
+   "reads": [
+    {
+     "description": "Volume in the well.",
+     "key": "plate.{A1:H12}.volume",
+     "unit": "uL"
+    },
+    {
+     "description": "Liquid level sensor reading for the well, converted to volume.",
+     "key": "plate.{A1:H12}.level",
+     "unit": "uL"
+    },
+    {
+     "description": "ready, or error until recovered.",
+     "key": "plate.status",
+     "unit": ""
+    }
+   ],
+   "type": "microplate",
+   "writes": []
+  },
+  {
+   "description": "Absorbance plate reader. Measures each well of the plate on the deck.",
+   "id": "reader",
+   "limits": [],
+   "reads": [
+    {
+     "description": "Absorbance of the well.",
+     "key": "reader.{A1:H12}.absorbance",
+     "unit": "AU"
+    },
+    {
+     "description": "ready, or error until recovered.",
+     "key": "reader.status",
+     "unit": ""
+    }
+   ],
+   "type": "plate_reader",
+   "writes": []
+  },
+  {
+   "description": "12-column reservoir on the deck, columns A1 to A12, 15000 uL per column.",
+   "id": "reservoir",
+   "limits": [
+    {
+     "key": "reservoir.{A1:A12}.volume",
+     "max": 15000.0,
+     "min": 0.0,
+     "unit": "uL"
+    }
+   ],
+   "reads": [
+    {
+     "description": "Volume in the column.",
+     "key": "reservoir.{A1:A12}.volume",
+     "unit": "uL"
+    },
+    {
+     "description": "Liquid level sensor reading for the column, converted to volume.",
+     "key": "reservoir.{A1:A12}.level",
+     "unit": "uL"
+    },
+    {
+     "description": "ready, or error until recovered.",
+     "key": "reservoir.status",
+     "unit": ""
+    }
+   ],
+   "type": "reservoir",
+   "writes": []
+  },
+  {
+   "description": "Rack of 96 disposable 1000 uL tips.",
+   "id": "tips",
+   "limits": [
+    {
+     "key": "tips.remaining",
+     "max": 96.0,
+     "min": 0.0,
+     "unit": "count"
+    }
+   ],
+   "reads": [
+    {
+     "description": "Tips left in the rack.",
+     "key": "tips.remaining",
+     "unit": "count"
+    },
+    {
+     "description": "ready, or error until recovered.",
+     "key": "tips.status",
+     "unit": ""
+    }
+   ],
+   "type": "tip_rack",
+   "writes": []
+  }
+ ]
+}

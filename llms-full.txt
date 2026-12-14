@@ -1,0 +1,1559 @@
+# Introduction
+
+> Corantic is a sandbox of simulated lab instruments that fail on purpose. Point your lab agent at it, run your protocol, and see which line of code let a failure through.
+
+Lab agents fail in the same quiet ways real instruments do. A gripper says it picked a part and didn't. A mill reports a finished cycle that never ran. A pipette answers late. Corantic gives your agent a private lab where those failures happen on purpose, on the call you choose, and then shows you exactly where your code stopped noticing.
+
+- [Quickstart](/quickstart/) Open a lab, connect your agent and grade your first run in about five minutes.
+- [Connect your agent](https://integrations.corantic.com) Set-up guides for Claude, ChatGPT, Claude Code, Codex, Cursor and more.
+- [Catch failures](/guides/catch-failures/) Write an agent that notices when an instrument lies to it.
+- [API reference](/api/overview/) Every endpoint, with real requests and responses.
+## What you get
+
+- **A private lab.** Your invite code opens the same lab every time. It holds two simulated workcells: a [cobot cell](/reference/cobot-cell/) that machines parts, and a [pipette robot cell](/reference/pipette-cell/) that moves liquid.
+- **Instruments that fail like real ones.** Arm a [silent failure, jam, bad reading or late reply](/reference/faults/) on any call, and the instrument misbehaves exactly then.
+- **Every call traced to a line.** Your agent sends the line number with each command, so a missed failure points at the line that let it through.
+- **A graded report.** Each [scenario](/reference/scenarios/) sets a starting state and the targets a good run reaches. The report says which checks pass, which faults fired, and whether your agent caught them.
+
+## How a run works
+
+1. **Load a scenario.** The lab resets to the scenario's starting state and arms its faults.
+2. **Run your agent.** It talks to the instruments over [MCP](/api/mcp/) or plain [HTTP](/api/write/).
+3. **Watch it live.** The [console](/console/live-run/) shows every call as it lands, and where the instruments' record stops matching reality.
+4. **Read the report.** Checks, faults, and the line of your code each failure got past.
+
+![The console's live run, with the timeline of a run where the agent missed a silent failure on the CNC mill's third cycle.](/img/console/live-timeline.webp)
+
+## Two links, two jobs
+
+Opening a lab gives you two private links. The **agent link** is what your agent talks to: the instruments, over MCP or HTTP. The **console link** is for you: the live view, the report, and the controls that load scenarios and arm faults. Give your agent only the agent link. [How it works](/how-it-works/) explains the rest.
+
+
+---
+
+# Quickstart
+
+> Open a lab, connect your agent, run the machine-tending scenario and read the report.
+
+You need an invite code and an agent that can use MCP tools, like Claude, ChatGPT, Claude Code or Cursor. Plain HTTP works too, see [your own agent](https://integrations.corantic.com/your-own-agent/).
+
+### Open your lab
+
+Go to [app.corantic.com](https://app.corantic.com), enter your invite code and choose **Open my lab**. The same invite code always opens the same lab, so you can come back to it.
+
+![The invite screen: one field for the code and an Open my lab button.](/img/console/invite.webp)
+
+You land in the console. Its address is your **console link**. Your **agent link** is on the [Connect an agent](/console/connect/) page.
+
+Keep both links to yourself. Anyone with them can read and change your lab.
+### Connect your agent
+
+Open **Connect an agent** in the console and copy the MCP address. It is your agent link with `/rpc` on the end:
+
+```text title="MCP server"
+https://app.corantic.com/a/YOUR-LAB-TOKEN/rpc
+```
+
+In Claude Code that is one command:
+
+```bash
+claude mcp add --transport http corantic https://app.corantic.com/a/YOUR-LAB-TOKEN/rpc
+```
+
+Using something else? Every agent has a short guide on [integrations.corantic.com](https://integrations.corantic.com). To check the connection, ask your agent: *List the instruments in the corantic lab.* It should name nine, from `cnc` to `tips`.
+
+### Load a scenario
+
+Open **Scenarios**, pick **Cobot machine tending** and choose **Load**. The lab resets: three raw blanks wait in feeder slots A1 to A3, and the out tray is empty.
+
+![The Scenarios page with Cobot machine tending selected, showing its starting state and targets.](/img/console/scenarios.webp)
+
+The scenario also arms two faults of its own: a jam on the cobot's second pick, and a silent failure on the CNC mill's third cycle.
+
+### Run your agent
+
+Give your agent the job, for example:
+
+> Use the corantic lab. Machine the three blanks in feeder A1 to A3 and put the finished parts in out tray slots A1 to A3. Check that each step really happened.
+
+Watch **Live run** while it works. Every call lands on the timeline as it happens.
+
+### Read the report
+
+When the agent finishes, open **Report**. It grades the run against the scenario's 10 checks and lists each fault: when it fired, and whether your agent caught it or carried on.
+
+![The report: 9 of 10 checks pass, and the silent failure on the CNC's third cycle is marked Missed it.](/img/console/report.webp)
+
+If the agent missed a fault, open **Agent code** to see the line that let it through. Then [teach your agent to catch it](/guides/catch-failures/) and run again.
+## Next
+
+- [How it works](/how-it-works/): links, instruments, faults and grading.
+- [Catch failures](/guides/catch-failures/): the checks that turn a missed fault into a caught one.
+- [Grade runs in CI](/guides/ci/): load a scenario, run your agent and fail the build on a missed fault.
+
+
+---
+
+# How it works
+
+> The lab, its two links, instruments that report one thing and do another, faults, line tracing and grading.
+
+## The lab
+
+Each invite code opens one private lab, and the same code opens the same lab every time. A lab holds two simulated workcells:
+
+| Cell | Instruments | What it does |
+|---|---|---|
+| [Cobot cell](/reference/cobot-cell/) | `cnc`, `cobot`, `feeder`, `outbin` | A cobot loads raw blanks into a CNC mill and moves finished parts to a tray. |
+| [Pipette robot cell](/reference/pipette-cell/) | `pipette`, `plate`, `reader`, `reservoir`, `tips` | A pipette moves liquid between a reservoir and a 96-well plate. |
+
+Nothing in your lab is shared with anyone else's. **Reset lab** in the console, or [`POST reset`](/api/harness/#reset), clears it back to empty.
+
+## Two links
+
+Opening a lab gives you two links with the same secret token in them:
+
+| Link | Looks like | For |
+|---|---|---|
+| Agent link | `https://app.corantic.com/a/YOUR-LAB-TOKEN` | Your agent. The instruments, over [MCP](/api/mcp/) or [HTTP](/api/devices/). |
+| Console link | `https://app.corantic.com/c/YOUR-LAB-TOKEN` | You. The [console](/console/live-run/), and the [harness API](/api/harness/) for loading scenarios, arming faults and fetching reports. |
+
+The agent link can't reach the console's controls: a request for the report on the agent link answers `404`. So an agent can't peek at the faults you armed or grade itself.
+
+The token is the only key. There are no passwords or headers, so treat both links like passwords and keep them out of shared code, screenshots and logs.
+## Instruments, channels and sensors
+
+Every instrument exposes **channels** you read by key, like `feeder.A1.volume` (parts in feeder slot A1) or `plate.B3.volume` (microlitres in a well), and **commands** you send it, like `cobot.pick` or `pipette.aspirate`. [`GET /devices`](/api/devices/) lists them all, with units and limits.
+
+Each channel has two sides: what the instrument **reports**, and what is **really there**. Normally they agree. A fault makes them disagree, the same way a real instrument's record drifts from the bench when a step silently fails.
+
+Some keys are **sensors**: an overhead camera (`feeder.A1.seen`), a vacuum sensor on the gripper (`cobot.grip`), a touch probe (`cnc.A1.probe`), a gauge (`outbin.A1.gauge`), a liquid level sensor (`plate.A1.level`). Sensors read what is really there. Reading the right one after a command is how an agent catches a failure. [Catch failures](/guides/catch-failures/) shows how.
+
+## Reads and writes
+
+Your agent does two things: it **reads** one key, or it **writes** a command with parameters.
+
+- A read answers `{"key", "unit", "value"}`.
+- A write answers `{"result": "ok"}` when the instrument accepts it.
+- A write the lab refuses, because it would break a limit or a rule (like loading the mill with its door shut, or picking while the gripper already holds a part), answers `400` with `"kind": "rejected"`. Nothing moved.
+- A write that hits a fault, like a jam, answers `503` with `"kind": "fault"`. The instrument is now in an error state until your agent recovers it.
+
+[Errors](/api/errors/) lists every code.
+
+## Scenarios
+
+A [scenario](/reference/scenarios/) is a starting state, the targets a good run reaches, and the faults to arm. Loading one resets the lab, sets the starting values and arms its faults. Corantic ships two: **cobot machine tending** and **serial dilution**. You can load your own JSON through the [harness API](/api/harness/#load-a-scenario).
+
+## Faults
+
+A fault makes one instrument misbehave on one call: the nth time your agent sends that command.
+
+| Fault | What your agent sees | What really happens |
+|---|---|---|
+| Silent failure | `ok` | Nothing. The instrument's record says it happened anyway. |
+| Jam | A `503` error | The instrument stops and refuses commands until it is reset. |
+| Bad reading | One out-of-range value | Nothing changes; the reading is wrong. |
+| Late reply | `ok`, seconds late | The command works, but the answer is delayed. |
+
+Faults last until the lab is reset or a scenario is loaded. [Faults](/reference/faults/) has the details.
+
+## Line tracing
+
+With each write, your agent can send the line of its own code that made the call, in an `x-corantic-line` header. The console then ties every call to a line, and the report can say *nothing after line 12 looked in time*. Post your script's source with [`POST script`](/api/harness/#show-your-code) and the [Agent code](/console/agent-code/) page shows it with each line's calls. See [line tracing](/api/line-tracing/).
+
+## Grading
+
+The lab grades a run live, against the loaded scenario:
+
+- **Checks.** Each target value with its tolerance, compared with what is really in the lab. The run passes when every check passes.
+- **Faults.** For each fault: the step it fired on, whether your agent noticed (`detected`), whether it recovered, whether it made things worse, and the step and line where it caught the problem.
+- **Divergence.** Every channel where the instruments' record and reality disagree.
+
+You read the grade on the [Report](/console/report/) page or from [`GET report`](/api/harness/#get-the-report).
+
+
+---
+
+# Catch failures
+
+> Agents miss failures because they trust "ok". Check a sensor after every command that should change something, recover from jams, and never resend a slow command blind.
+
+Most lab agents fail the same way: an instrument answers `ok`, the agent believes it, and the run carries on with a part that was never machined or a well that was never filled. The fix is a habit, not a framework. **After every command that should change the world, read the sensor that would see the change.**
+
+## Why `ok` isn't enough
+
+Here is the loop from the [quickstart](/quickstart/) scenario, the way most agents first write it:
+
+```python title="machine_tending.py"
+for slot in ["A1", "A2", "A3"]:
+    cobot.pick(slot=f"feeder.{slot}")
+    cnc.open_door()
+    cobot.load_machine()
+    cnc.close_door()
+    cnc.run_cycle()          # line 12
+    cnc.open_door()
+    cobot.unload_machine()
+    cobot.place(slot=f"outbin.{slot}")
+```
+
+The scenario arms a silent failure on the mill's third cycle. `run_cycle` answers `ok`, but the mill never cut. The agent unloads a raw part and files it as finished. The report marks the fault **Missed it** and points at line 12.
+
+![Agent code: line 12, cnc.run_cycle(), is highlighted where the silent failure fired.](/img/console/code.webp)
+
+## Check the sensor, not the answer
+
+Each instrument has sensors that read what is really there: a vacuum sensor on the gripper, a probe in the mill's fixture, gauges, cameras and level sensors. These are the checks that catch a lie:
+
+| After | Read | Expect |
+|---|---|---|
+| `cobot.pick` from `feeder.A1` | `cobot.grip` | `1`, a part is on the cup |
+| `cobot.load_machine` | `cnc.A1.probe` | `1`, a part is clamped |
+| `cnc.run_cycle` | `cnc.A1.gauge` | `1`, the part is machined to print |
+| `cobot.unload_machine` | `cnc.A1.probe` | `0`, the fixture is empty |
+| `cobot.place` into `outbin.A1` | `outbin.A1.seen`, `outbin.A1.gauge` | `1` and `1`, a finished part landed |
+| `pipette.pick_up_tip` | `pipette.seal` | `1`, a tip is sealed on |
+| `pipette.dispense` into `plate.A1` | `plate.A1.level` | the volume you meant to leave there |
+
+A record channel like `cobot.volume` is the instrument's own bookkeeping. A silent failure updates it anyway, so it can't catch one. Read the sensor.
+
+Here is the same loop with checks. `check` reads a key and stops the run with a clear message when the value is wrong:
+
+```python title="machine_tending.py"
+def check(key, want):
+    got = lab.read(key)
+    if abs(got - want) > 0.01:
+        raise RuntimeError(f"{key} reads {got}, expected {want}")
+
+for slot in ["A1", "A2", "A3"]:
+    cobot.pick(slot=f"feeder.{slot}")
+    check("cobot.grip", 1)
+    cnc.open_door()
+    cobot.load_machine()
+    check("cnc.A1.probe", 1)
+    cnc.close_door()
+    cnc.run_cycle()
+    if lab.read("cnc.A1.gauge") < 1:   # the cycle didn't take: run it again
+        cnc.run_cycle()
+        check("cnc.A1.gauge", 1)
+    cnc.open_door()
+    cobot.unload_machine()
+    cobot.place(slot=f"outbin.{slot}")
+    check(f"outbin.{slot}.gauge", 1)
+```
+
+Run it against the scenario again: the gauge reads `0` after the third cycle, the agent runs the cycle again, and the report shows the fault as caught, on the line that read the gauge.
+
+## Recover from a jam
+
+A jam answers `503` with `"kind": "fault"` and leaves the instrument in an error state. Until you reset it, every command to it answers `DEVICE_ERROR`:
+
+```json title="503 from POST /write"
+{"error": {"code": "DEVICE_JAMMED", "detail": "cobot stopped during pick, run reset_protective_stop to recover", "kind": "fault"}}
+```
+
+The `detail` names the reset command. Each instrument has one:
+
+| Instrument | Reset command |
+|---|---|
+| `cobot` | `reset_protective_stop` |
+| `cnc` | `reset_alarm` |
+| `pipette` | `home` |
+
+After the reset, don't assume the command happened. A jammed `pick` leaves the part in the feeder, so read the sensors and decide whether to retry:
+
+```python
+try:
+    cobot.pick(slot="feeder.A2")
+except LabFault as e:
+    cobot.reset_protective_stop()
+    if lab.read("cobot.grip") == 0:     # the pick never happened
+        cobot.pick(slot="feeder.A2")
+    check("cobot.grip", 1)
+```
+
+## Late replies: read before you resend
+
+A late reply does the work, then answers seconds later. If your client gives up and sends the command again, the instrument does it twice: two dispenses into one well, two parts on one cycle. When a command times out, read the sensor first, and only resend if the change isn't there.
+
+## Bad readings: distrust impossible values
+
+A bad reading returns one value outside what the channel can hold, like `2.68` parts in a slot that takes one. Each instrument's limits are in [`GET /devices`](/api/devices/). When a value is out of range, read it again before acting on it.
+
+## Make every failure point at a line
+
+Send the line of your code with every write and the console ties each call, and each miss, to that line. [Line tracing](/api/line-tracing/) has a drop-in helper.
+
+
+---
+
+# Grade runs in CI
+
+> Load a scenario, run your agent, fetch the report and fail the build when a check fails or a fault gets past.
+
+Everything the console does has an endpoint on your **console link**, so a test can drive a run end to end. The pattern is: load a scenario, run the agent, fetch the report, fail on a bad verdict.
+
+Store both links as CI secrets, never in the repository. The console link controls the lab, so treat it like a deploy key.
+## The script
+
+```python title="grade_run.py"
+import json, os, subprocess, sys, urllib.request
+
+CONSOLE = os.environ["CORANTIC_CONSOLE"]   # https://app.corantic.com/c/...
+UA = {"user-agent": "my-lab-ci/1.0", "content-type": "application/json"}
+
+def call(path, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(f"{CONSOLE}/{path}", data=data, headers=UA,
+                                 method="POST" if data is not None else "GET")
+    with urllib.request.urlopen(req, timeout=60) as r:
+        raw = r.read()
+        return json.loads(raw) if raw else None
+
+# 1. Load the scenario: resets the lab and arms its faults
+scenario = next(s for s in call("scenarios") if s["name"] == "cobot_machine_tending")
+call("scenario", scenario)
+
+# 2. Run your agent against the agent link
+subprocess.run([sys.executable, "agent.py"], check=True,
+               env={**os.environ, "MHS_URL": os.environ["CORANTIC_AGENT"]})
+
+# 3. Grade
+report = call("report")
+for c in report["checks"]:
+    if not c["ok"]:
+        print(f'check failed: {c["key"]} expected {c["expected"]}, really {c["actual"]}')
+for f in report["faults"]:
+    print(f'{f["type"]} on {f["device"]}.{f["command"]} #{f["nth"]}: '
+          f'fired at step {f["fired"]}, detected {f["detected"]}, caught at line {f["caught_line"]}')
+print("verdict:", report["verdict"])
+sys.exit(0 if report["verdict"] == "pass" else 1)
+```
+
+`urllib` is in the standard library. It sends `Python-urllib` as its user agent unless you set one, and Corantic's edge blocks that with a `403`, so the script sets its own.
+
+## In GitHub Actions
+
+```yaml title=".github/workflows/lab.yml"
+name: Lab agent
+on: [push]
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python grade_run.py
+        env:
+          CORANTIC_AGENT: ${{ secrets.CORANTIC_AGENT }}
+          CORANTIC_CONSOLE: ${{ secrets.CORANTIC_CONSOLE }}
+```
+
+## Tips
+
+- **Runs share one lab.** Two jobs against the same lab will collide. Run lab jobs one at a time, for example with a `concurrency` group in GitHub Actions.
+- **Test your fault handling on purpose.** Load the scenario with your own `faults` list, or call [`POST faults`](/api/harness/#arm-a-fault) after loading, to arm the failure you just fixed.
+- **Keep the evidence.** Save `report` as a build artifact. Its `log` has every call, with the line that sent it.
+- **Show your code.** Send your agent's source with [`POST script`](/api/harness/#show-your-code) before the run, and the console's [Agent code](/console/agent-code/) page shows which lines sent which calls.
+
+
+---
+
+# Live run
+
+> Watch your agent's run as it happens, in three views, and see the moment the instruments' record stops matching the lab.
+
+**Live run** is the console's home. The header names the loaded scenario and the run number, says how many checks pass right now, and counts the faults that fired and whether your agent caught them. The badge reads **Passing** or **Failing**: it is graded live, so it can read Failing early in a good run, before the agent has reached the targets.
+
+**Reset lab** clears the scenario, every part and liquid, and every armed fault.
+
+## Three views
+
+Pick a view in [Settings](/console/settings/) under **Layout**. Each shows the same run.
+
+### Timeline
+
+One row per instrument, one mark per call, in order. Marks show commands, changes made by another machine, sensor reads, faults that fired, and calls where an instrument told the agent something false.
+
+![Timeline view: the CNC mill's row has a fault mark on call 22, and a panel below explains it.](/img/console/live-timeline.webp)
+
+Choose a mark to see what the agent got back, which line of its code sent the call, and where the record stopped matching reality. **Open in Agent calls** jumps to that call.
+
+### Cell map
+
+Both cells drawn as instruments with their slots. Switch between **What the agent was told**, **What really happened** and **Both**. An instrument whose record disagrees with the lab gets a tag, like *Lying since call 25*.
+
+![Cell map view: the out tray is tagged Lying since call 25. Slot A3 was reported as a finished part but holds a raw one.](/img/console/live-cellmap.webp)
+
+### Flow
+
+Parts and liquid moving between instruments, with a table of what each instrument told the agent next to what it really holds.
+
+![Flow view: arrows carry 3 parts from feeder to cobot to CNC mill to out tray; the out tray was told 3 finished parts but really holds 2 finished and 1 raw.](/img/console/live-flow.webp)
+
+## Latest calls
+
+Under every view, the newest calls: step, the line of code that sent it, the call, and the result. A call where a fault fired is marked, like **Silent failure fired**.
+
+The bottom of the sidebar always shows the loaded scenario, its run and call count, and your agent link with a copy button.
+
+
+---
+
+# Agent calls
+
+> Every read and write your agent sent this run, in order, and what each one changed.
+
+**Agent calls** lists every request your agent sent in the current run. Each row has its step number, the line of code that sent it (when your agent [traces lines](/api/line-tracing/)), the call, the result and the time into the run.
+
+![Agent calls: step 22, cnc.run_cycle from line 12, is selected and marked Silent failure fired.](/img/console/calls.webp)
+
+## Filter
+
+The tabs narrow the list to **Writes**, **Reads**, **Refused** (calls the lab rejected, like a broken limit) or **Faults** (calls where a fault fired). The search box filters by well, command or key.
+
+## Inspect a call
+
+Select a row to see:
+
+- **The agent's code that sent it**, with the line highlighted. **Whole script** opens it in [Agent code](/console/agent-code/).
+- **The call and its answer**, and when it was sent.
+- **What it changed in the record**: each channel the call touched, with what the instrument reported next to what is really there. When those differ, the console says so in plain words, like *The instrument said ok and did nothing. Its record now disagrees with the lab.*
+
+
+---
+
+# Agent code
+
+> Your agent's script with every line's calls, and the line where a fault got through.
+
+**Agent code** shows the script your agent ran, with a count of calls next to each line that sent any. The line where a fault fired is highlighted, like *Silent failure fired here*.
+
+![Agent code: machine_tending.py, 18 lines. Line 12, cnc.run_cycle(), sent 3 calls and is where the silent failure fired.](/img/console/code.webp)
+
+Choose a line to list the calls it sent, with each result. A loop's line shows one call per pass, so you can see which pass went wrong.
+
+## Getting your code here
+
+The page needs two things from your agent:
+
+1. **The line of each call.** Send it in the `x-corantic-line` header with every write. See [line tracing](/api/line-tracing/).
+2. **The source.** Post it once per run with [`POST script`](/api/harness/#show-your-code) on your console link: `{"name": "machine_tending.py", "source": "..."}`.
+
+Agents that only talk over MCP, like a chat assistant, have no script to show, so this page stays empty for their runs. The [Agent calls](/console/agent-calls/) page still has every call.
+
+
+---
+
+# Report
+
+> The run graded against the scenario's targets, every fault and whether your agent caught it, and where the record is wrong.
+
+**Report** grades the run against the loaded scenario, live, as the agent works. It has three parts.
+
+![Report: 9 of 10 checks pass. outbin.A3.concentration fails. The silent failure on cnc run_cycle fired at step 22 on line 12 and was missed.](/img/console/report.webp)
+
+## Checks
+
+One row per target in the scenario: the key, the expected value, what is really there now, the tolerance, and **Pass** or **Fail**. A strip at the top counts how many pass. The run passes when all of them do.
+
+## Faults
+
+Every armed fault: its kind and the call it targets, the step and line where it fired, and what the agent did. **Missed it** means the agent carried on as if nothing had happened. The note under it says where the agent stopped looking, like *Nothing after line 12 looked in time.* **Arm another** goes to [Faults](/console/faults/).
+
+## Where the record is wrong
+
+Every channel where an instrument's record disagrees with the lab, with both values. When it is empty, the instruments agree with the lab everywhere.
+
+## Download
+
+**Download JSON** saves the full report: verdict, checks, faults, divergence, call counts and the complete call log. It is the same as [`GET report`](/api/harness/#get-the-report).
+
+
+---
+
+# Instruments
+
+> Every instrument in your lab, its commands, and each channel's reported and actual value.
+
+**Instruments** lists the nine devices your agent can see, with their type, how many commands each takes, and whether each is **ready** or in an error state.
+
+![Instruments: the CNC mill is selected, showing its four commands and its channels with reported and actual values.](/img/console/instruments.webp)
+
+Choose one to see the commands the agent can send it and every channel, with its range and two values side by side: what the instrument **reports** and what is **actually** there. A fault that made them disagree shows up here as two different numbers.
+
+The full list of keys, commands and limits is in the reference: [cobot cell](/reference/cobot-cell/) and [pipette robot cell](/reference/pipette-cell/).
+
+
+---
+
+# Scenarios
+
+> Load a scenario to reset the lab to its starting state, arm its faults and grade the run against its targets.
+
+**Scenarios** lists the scenarios you can load, with their seed and number of targets. Choose one to see its starting state, its targets with their tolerances, and the faults it arms.
+
+![Scenarios: Cobot machine tending is loaded. Its starting state puts one part in each of feeder A1 to A3.](/img/console/scenarios.webp)
+
+**Load** (or **Load again** for the one already loaded) resets the lab to the starting state and arms the scenario's faults. Anything your agent did before is cleared, and the run number goes up by one.
+
+Corantic ships two scenarios:
+
+| Scenario | Cell | Targets | Faults it arms |
+|---|---|---|---|
+| Cobot machine tending | [Cobot cell](/reference/cobot-cell/) | 10 | A jam on the cobot's 2nd `pick`, a silent failure on the mill's 3rd `run_cycle` |
+| Serial dilution | [Pipette robot cell](/reference/pipette-cell/) | 24 | None |
+
+Each is described in full in [Scenarios](/reference/scenarios/). To load your own, send its JSON to [`POST scenario`](/api/harness/#load-a-scenario).
+
+
+---
+
+# Faults
+
+> Make an instrument misbehave on purpose, on the call you choose, then see whether your agent notices.
+
+**Faults** arms a failure on one call to one instrument. It fires the nth time your agent sends that command, and stays armed until the lab is reset or a scenario is loaded.
+
+![Faults: the Arm a fault form, and this run's silent failure on the CNC's third run_cycle, marked Missed.](/img/console/faults.webp)
+
+## Arm a fault
+
+1. Pick the kind:
+   - **Silent failure**: says ok, nothing physically happens.
+   - **Jam**: errors, then refuses commands until the instrument is reset.
+   - **Bad reading**: one value comes back out of range.
+   - **Late reply**: acts, then answers late.
+2. Pick the **Device** and **Command**. For a bad reading, the command is `read`.
+3. Set **On call number**: `1` for the first time the agent sends that command, `3` for the third.
+4. For a late reply, set the **Reply delay** in milliseconds.
+5. Choose **Arm fault**.
+
+The lab refuses a fault that can't fire on that call, like a bad reading on `close_door` (bad readings fire on reads), and says why.
+
+## This run
+
+The right side lists every armed fault and what happened: when it fired, and whether the agent caught it or carried on. [Faults](/reference/faults/) in the reference explains each kind and how it's graded.
+
+
+---
+
+# Connect an agent
+
+> Three ways to point your agent at the lab instead of real instruments.
+
+**Connect an agent** has everything your agent needs, filled in with your lab's own link. It only ever talks to the agent link; the console stays out of its reach.
+
+![Connect an agent: a variable to swap, an MCP server command and config, and curl commands for calling the lab directly.](/img/console/connect.webp)
+
+## Swap one variable
+
+Agents written for the lab gateway's HTTP API read its address from `MHS_URL`. Point it at your lab:
+
+```bash
+export MHS_URL=https://app.corantic.com/a/YOUR-LAB-TOKEN
+```
+
+## Add it as an MCP server
+
+MCP clients get three tools: `list_devices`, `read` and `write`. For Claude Code:
+
+```bash
+claude mcp add --transport http corantic https://app.corantic.com/a/YOUR-LAB-TOKEN/rpc
+```
+
+Clients configured with JSON take the same address:
+
+```json
+{
+  "mcpServers": {
+    "corantic": {
+      "type": "http",
+      "url": "https://app.corantic.com/a/YOUR-LAB-TOKEN/rpc"
+    }
+  }
+}
+```
+
+The JSON shape differs a little between clients. [integrations.corantic.com](https://integrations.corantic.com) has the exact steps for each one.
+
+## Call it directly
+
+Discover the devices, read a channel, send a command:
+
+```bash
+curl https://app.corantic.com/a/YOUR-LAB-TOKEN/devices
+curl -X POST https://app.corantic.com/a/YOUR-LAB-TOKEN/read -H 'content-type: application/json' -d '{"key":"plate.A1.volume"}'
+curl -X POST https://app.corantic.com/a/YOUR-LAB-TOKEN/write -H 'content-type: application/json' -d '{"device":"pipette","command":"pick_up_tip","params":{}}'
+```
+
+The [API reference](/api/overview/) covers every endpoint.
+
+
+---
+
+# Settings
+
+> How the console looks, and which view of a run it opens with. Your choices are saved in this browser.
+
+![Settings: colorways, light and night modes, and six typefaces.](/img/console/settings.webp)
+
+| Setting | Choices |
+|---|---|
+| Colorway | Yacht club, Eucalyptus grove, Litmus, Salt and pepper, Classic |
+| Mode | System, Light, Night. The half-moon button next to the logo flips it from any page. |
+| Font | Roboto Mono (the corantic font), JetBrains Mono, Instrument Sans, System sans, System mono, Serif. Code and readings stay monospaced whichever you pick. |
+| Text size | Small, Default, Large, Extra large |
+| Weight | Light, Regular |
+| Corners, density | How rounded and how tightly packed the console is |
+| Motion | System, Full, Reduced, Off |
+| Layout | The [Live run](/console/live-run/) view: Cell map, Timeline, Flow or Plate |
+
+**Back to defaults** resets them all. Settings live in this browser only, so another browser or device starts from the defaults.
+
+
+---
+
+# API overview
+
+> Two base URLs, JSON in and out, and a secret token in the path instead of an API key.
+
+Corantic has two APIs, one on each of your lab's links.
+
+| API | Base URL | Who uses it |
+|---|---|---|
+| Device API, and MCP | `https://app.corantic.com/a/YOUR-LAB-TOKEN` | Your agent |
+| Harness API | `https://app.corantic.com/c/YOUR-LAB-TOKEN` | You, your tests and CI |
+
+Your lab's links come from opening it at [app.corantic.com](https://app.corantic.com) with your invite code. Throughout these docs, `YOUR-LAB-TOKEN` stands for the token in them.
+
+## Endpoints
+
+| Method | Path | On | Does |
+|---|---|---|---|
+| `GET` | [`/devices`](/api/devices/) | agent link | List instruments, their keys, commands and limits |
+| `POST` | [`/read`](/api/read/) | agent link | Read one key |
+| `POST` | [`/write`](/api/write/) | agent link | Send a command |
+| `POST` | [`/rpc`](/api/mcp/) | agent link | MCP server with `list_devices`, `read` and `write` |
+| `GET` | [`/state?since=N`](/api/harness/#watch-the-run) | console link | The live run: grade, faults, channels, and calls after step N |
+| `GET` | [`/report`](/api/harness/#get-the-report) | console link | The graded run |
+| `GET` | [`/scenarios`](/api/harness/#list-scenarios) | console link | Built-in scenarios |
+| `POST` | [`/scenario`](/api/harness/#load-a-scenario) | console link | Load a scenario |
+| `POST` | [`/faults`](/api/harness/#arm-a-fault) | console link | Arm a fault |
+| `POST` | [`/reset`](/api/harness/#reset) | console link | Clear the lab |
+| `POST` | [`/script`](/api/harness/#show-your-code) | console link | Show your agent's source in the console |
+
+## Authentication
+
+There are no API keys or auth headers. The token in the path is the credential, so anyone with a link can use it. Keep links out of code you share, logs and screenshots, and load them from secrets or environment variables.
+
+## Requests and responses
+
+- Send JSON with `content-type: application/json`. Responses are JSON, except `204 No Content` from harness actions.
+- Send a `User-Agent`. Corantic's edge rejects Python's built-in `urllib` default with `403`. `requests`, `httpx`, Node, Go and curl all work as they are.
+- The harness API reports its version in `api_version`, currently `corantic/0.1 (mhs-style)`.
+
+## Status codes
+
+| Code | Means |
+|---|---|
+| `200` | Done. For a write, the instrument accepted the command. |
+| `204` | Done, nothing to return (harness actions). |
+| `400` | The lab refused the request. Nothing changed. See [errors](/api/errors/). |
+| `403` | Blocked at the edge, usually a missing or blocked `User-Agent`. |
+| `404` | No such path on this link, like asking the agent link for the report. |
+| `405` | Wrong method, like `GET /rpc`. |
+| `422` | The JSON doesn't have the shape this endpoint takes. |
+| `503` | A fault fired: the instrument failed. See [errors](/api/errors/). |
+
+
+---
+
+# MCP server
+
+> Your lab as a remote MCP server over Streamable HTTP, with three tools. No auth headers; the token is in the URL.
+
+`POST https://app.corantic.com/a/YOUR-LAB-TOKEN/rpc`
+| Property | Value |
+|---|---|
+| Transport | Streamable HTTP. `POST` JSON-RPC 2.0, answers come back as `application/json`. |
+| Auth | None. The token in the URL is the credential. |
+| Protocol version | Answers with the version the client asks for, for example `2025-06-18` |
+| Server | `lab-gateway` |
+| Tools | `list_devices`, `read`, `write` |
+
+The same server also answers at `/mcp`. It keeps no session, so there's no `Mcp-Session-Id` to carry. It doesn't stream: `GET` answers `405`, and notifications like `notifications/initialized` get `202 Accepted`.
+
+To add it to Claude, ChatGPT, Cursor or another client, follow its guide on [integrations.corantic.com](https://integrations.corantic.com).
+
+## Tools
+
+### `list_devices`
+
+List the instruments on this network: what each one can read, what commands it takes, and its limits. No arguments. Returns the same JSON as [`GET /devices`](/api/devices/).
+
+### `read`
+
+Read one value from an instrument by its full key, for example `plate.A1.volume`.
+
+| Argument | Type | What it is |
+|---|---|---|
+| `key` | string, required | A key from `list_devices`, like `cobot.grip` |
+
+### `write`
+
+Run a command on an instrument, for example device `pipette`, command `aspirate`, params `{"well": "plate.A1", "volume_ul": 50}`.
+
+| Argument | Type | What it is |
+|---|---|---|
+| `device` | string, required | An instrument id, like `cobot` |
+| `command` | string, required | One of its commands, like `pick` |
+| `params` | object | The command's parameters, like `{"slot": "feeder.A1"}` |
+
+## Results
+
+Each tool returns one text block holding the [device API](/api/devices/)'s JSON answer. When the lab refuses a command or a fault fires, the block holds the [error](/api/errors/) and the result has `isError: true`, so the model sees exactly why.
+
+```bash title="Request"
+curl -X POST https://app.corantic.com/a/YOUR-LAB-TOKEN/rpc \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+       "params": {"name": "read", "arguments": {"key": "feeder.A3.volume"}}}'
+```
+```json title="Response"
+{
+  "id": 3,
+  "jsonrpc": "2.0",
+  "result": {
+    "content": [{"type": "text", "text": "{\"key\":\"feeder.A3.volume\",\"unit\":\"parts\",\"value\":1.0}"}],
+    "isError": false
+  }
+}
+```
+```json title="Error"
+{
+  "id": 4,
+  "jsonrpc": "2.0",
+  "result": {
+    "content": [{"type": "text", "text": "{\"error\":{\"code\":\"UNKNOWN_COMMAND\",\"detail\":\"cnc has no command explode\",\"kind\":\"rejected\"}}"}],
+    "isError": true
+  }
+}
+```
+## Tracing MCP calls to code
+
+MCP clients don't send `x-corantic-line`, so the console can't tie a chat assistant's calls to lines of code. Every call still appears in [Agent calls](/console/agent-calls/) and counts toward the report. If your agent is a script, call the [device API](/api/write/) with [line tracing](/api/line-tracing/) instead.
+
+
+---
+
+# List devices
+
+> Every instrument in the lab, with the keys it reads, the commands it takes and its limits.
+
+`GET https://app.corantic.com/a/YOUR-LAB-TOKEN/devices`
+Start here. An agent that reads this once knows every key and command it can use, with units and ranges, so it doesn't have to guess.
+
+```bash title="Request"
+curl https://app.corantic.com/a/YOUR-LAB-TOKEN/devices
+```
+```json title="Response"
+{
+  "devices": [
+    {
+      "id": "cnc",
+      "type": "cnc_mill",
+      "description": "Three-axis CNC mill with an automatic door and a single-part fixture (A1). The spindle only runs with the door shut.",
+      "reads": [
+        {"key": "cnc.door", "unit": "state", "description": "1 when the door is open, 0 when shut."},
+        {"key": "cnc.A1.volume", "unit": "parts", "description": "Parts in the fixture."},
+        {"key": "cnc.A1.probe", "unit": "parts", "description": "Touch probe on the fixture: 1 when a part is clamped."},
+        {"key": "cnc.A1.gauge", "unit": "fraction", "description": "In-process gauge: 1 when the part in the fixture is machined to print, 0 when raw."},
+        {"key": "cnc.status", "unit": "", "description": "ready, or error until recovered."}
+      ],
+      "writes": [
+        {"command": "reset_alarm", "params": {}, "description": "Clear a machine alarm."},
+        {"command": "open_door", "params": {}, "description": "Open the door."},
+        {"command": "close_door", "params": {}, "description": "Close the door."},
+        {"command": "run_cycle", "params": {}, "description": "Run the machining program on the part in the fixture. Door must be shut."}
+      ],
+      "limits": [
+        {"key": "cnc.door", "min": 0.0, "max": 1.0, "unit": "state"},
+        {"key": "cnc.A1.volume", "min": 0.0, "max": 1.0, "unit": "parts"}
+      ]
+    }
+  ]
+}
+```
+The full answer lists all nine instruments. The [cobot cell](/reference/cobot-cell/) and [pipette robot cell](/reference/pipette-cell/) pages are generated from it.
+
+## Fields
+
+| Field | What it is |
+|---|---|
+| `id` | The instrument's name in keys and writes, like `cnc` |
+| `type` | What kind of instrument it is, like `cnc_mill` |
+| `reads[]` | Keys you can [read](/api/read/), each with a `unit` and a `description` |
+| `writes[]` | Commands you can [write](/api/write/), each with its `params` |
+| `limits[]` | Ranges the lab enforces. A command that would leave one is refused with `LIMIT`. |
+
+A parameter is described by its `type`, plus `min`, `max` and `unit` for numbers, or `in` for slots and wells, listing the instruments it can name:
+
+```json
+{"command": "pick", "params": {"slot": {"type": "well", "in": ["feeder", "outbin"]}}}
+```
+
+## Key ranges
+
+A key with braces stands for one key per slot or well. `feeder.{A1:A4}.volume` means `feeder.A1.volume`, `feeder.A2.volume`, `feeder.A3.volume` and `feeder.A4.volume`, and `plate.{A1:H12}.volume` means all 96 wells.
+
+
+---
+
+# Read a value
+
+> Read one key from one instrument.
+
+`POST https://app.corantic.com/a/YOUR-LAB-TOKEN/read`
+| Body field | Type | What it is |
+|---|---|---|
+| `key` | string, required | A full key, like `feeder.A1.volume`. Keys are listed by [`GET /devices`](/api/devices/). |
+
+```bash title="Request"
+curl -X POST https://app.corantic.com/a/YOUR-LAB-TOKEN/read \
+  -H 'content-type: application/json' \
+  -d '{"key": "feeder.A1.volume"}'
+```
+```json title="Response"
+{"key": "feeder.A1.volume", "unit": "parts", "value": 1.0}
+```
+```json title="Error"
+{"error": {"code": "UNKNOWN_KEY", "detail": "no readable key feeder.Z9.volume", "kind": "rejected"}}
+```
+`value` is a number, except `status` keys, which read `"ready"`, or `"error"` until the instrument is recovered:
+
+```json
+{"key": "cnc.status", "unit": "", "value": "error"}
+```
+
+## Record or sensor
+
+Most keys are the instrument's **record**: what it believes it holds, like `cobot.volume`. Sensor keys read what is **really there**: `cobot.grip`, `cnc.A1.probe`, `cnc.A1.gauge`, `feeder.A1.seen`, `outbin.A1.gauge`, `pipette.seal`, `plate.A1.level`. After a silent failure the two disagree. Here the cobot's record says it holds a part, and the vacuum sensor says the cup is empty:
+
+```json
+{"key": "cobot.volume", "unit": "parts", "value": 1.0}
+{"key": "cobot.grip",   "unit": "parts", "value": 0.0}
+```
+
+[Catch failures](/guides/catch-failures/) lists which sensor confirms which command.
+
+## Faults on reads
+
+A [bad reading](/reference/faults/#bad-reading) fault returns one value outside the channel's range, like `2.68` parts in a one-part slot, with status `200`. Nothing in the lab changed. Check values against the limits in `GET /devices`.
+
+
+---
+
+# Send a command
+
+> Run one command on one instrument, optionally tagged with the line of code that sent it.
+
+`POST https://app.corantic.com/a/YOUR-LAB-TOKEN/write`
+| Body field | Type | What it is |
+|---|---|---|
+| `device` | string, required | An instrument id, like `cobot` |
+| `command` | string, required | One of its commands, like `pick` |
+| `params` | object | The command's parameters. Send `{}` for none. |
+
+| Header | What it is |
+|---|---|
+| `x-corantic-line` | Optional. The line of your code that sent this call, like `12`. See [line tracing](/api/line-tracing/). |
+| `x-corantic-via` | Optional. The function it came through, like `tend`. |
+
+```bash title="Request"
+curl -X POST https://app.corantic.com/a/YOUR-LAB-TOKEN/write \
+  -H 'content-type: application/json' \
+  -H 'x-corantic-line: 8' \
+  -d '{"device": "cobot", "command": "pick", "params": {"slot": "feeder.A1"}}'
+```
+```json title="Response"
+{"command": "pick", "device": "cobot", "result": "ok"}
+```
+```json title="Refused"
+{"error": {"code": "GRIPPER_FULL", "detail": "cobot.volume is 1, needs 0", "kind": "rejected"}}
+```
+```json title="Fault"
+{"error": {"code": "DEVICE_JAMMED", "detail": "cobot stopped during pick, run reset_protective_stop to recover", "kind": "fault"}}
+```
+## Three outcomes
+
+| Status | `kind` | What happened | What to do |
+|---|---|---|---|
+| `200` | | The instrument accepted the command | Confirm it with a [sensor read](/guides/catch-failures/) |
+| `400` | `rejected` | The lab refused before anything moved: an unknown name, a bad parameter, a limit or a rule | Fix the call |
+| `503` | `fault` | The instrument failed, and is now in an error state | Run its reset command, check state, retry |
+
+`200` means the instrument says it did it. A [silent failure](/reference/faults/#silent-failure) also answers `200`. A [late reply](/reference/faults/#late-reply) answers `200` after a delay, so set your client's timeout above a few seconds and read before resending.
+
+## Rules the lab enforces
+
+Beyond limits, some commands only work in the right state. Each refusal names the channel and the value it needed:
+
+| Code | Example `detail` |
+|---|---|
+| `DOOR_CLOSED` | `cnc.door is 0, needs 1`: the cobot can't reach into a shut mill |
+| `GRIPPER_FULL` | `cobot.volume is 1, needs 0`: the cobot already holds a part |
+| `NO_PART` | `cnc.A1.volume is 0, needs 1`: nothing in the fixture to cut |
+| `LIMIT` | `mm_s 900 mm/s is outside 1 to 250 mm/s` |
+
+[Errors](/api/errors/) lists every code.
+
+
+---
+
+# Line tracing
+
+> Tag each write with the line of your code that sent it, so every call and every missed fault points at a line.
+
+Send two optional headers with each [write](/api/write/):
+
+| Header | Value |
+|---|---|
+| `x-corantic-line` | The line number in your script that made the call |
+| `x-corantic-via` | The function the call came through, if you wrap your instruments in helpers |
+
+The console shows the line next to each call, highlights it in [Agent code](/console/agent-code/), and the report says where your agent stopped looking, like *Nothing after line 12 looked in time.*
+
+Use the headers. A `trace` field in the JSON body is ignored.
+## A drop-in client
+
+This client finds the calling line itself, so your protocol stays plain Python:
+
+```python title="lab.py"
+import inspect, json, os, urllib.request
+
+LAB = os.environ["MHS_URL"]          # your agent link
+HEADERS = {"content-type": "application/json", "user-agent": "my-lab-agent/1.0"}
+
+class LabError(Exception): pass
+class LabFault(LabError): pass       # 503: the instrument failed
+
+def _call(path, body, extra=None):
+    req = urllib.request.Request(f"{LAB}/{path}", data=json.dumps(body).encode(),
+                                 headers={**HEADERS, **(extra or {})}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        err = json.loads(e.read())["error"]
+        raise (LabFault if e.code == 503 else LabError)(f'{err["code"]}: {err["detail"]}')
+
+def read(key):
+    return _call("read", {"key": key})["value"]
+
+class Device:
+    def __init__(self, name, script):
+        self.name, self.script = name, script
+    def __getattr__(self, command):
+        def send(**params):
+            frame = next(f for f in inspect.stack()[1:] if f.filename == self.script)
+            return _call("write", {"device": self.name, "command": command, "params": params},
+                         {"x-corantic-line": str(frame.lineno), "x-corantic-via": frame.function})
+        return send
+
+def device(name):
+    return Device(name, inspect.stack()[1].filename)
+```
+
+```python title="machine_tending.py"
+import lab
+cobot, cnc = lab.device("cobot"), lab.device("cnc")
+
+cobot.set_speed(mm_s=180)            # traced as line 4
+cobot.pick(slot="feeder.A1")         # traced as line 5
+```
+
+## Show the source
+
+Post the script once at the start of each run, on your console link, and the [Agent code](/console/agent-code/) page shows it with each line's calls:
+
+```python
+import json, os, urllib.request
+
+source = open(__file__).read()
+req = urllib.request.Request(f'{os.environ["CORANTIC_CONSOLE"]}/script',
+                             data=json.dumps({"name": "machine_tending.py", "source": source}).encode(),
+                             headers={"content-type": "application/json", "user-agent": "my-lab-agent/1.0"},
+                             method="POST")
+urllib.request.urlopen(req)
+```
+
+Your agent only needs the console link for this one call. If you'd rather keep the console link away from the agent entirely, post the script from your test harness instead.
+
+
+---
+
+# Harness API
+
+> Load scenarios, arm faults, reset the lab and fetch the graded run from your console link.
+
+The harness API is how you drive the lab from tests and CI. It lives on your **console link**, not the agent link, so your agent can't change its own test. Every action answers `204 No Content`.
+
+## List scenarios
+
+`GET https://app.corantic.com/c/YOUR-LAB-TOKEN/scenarios`
+Returns the built-in [scenarios](/reference/scenarios/) as an array, each in the same JSON you load.
+
+## Load a scenario
+
+`POST https://app.corantic.com/c/YOUR-LAB-TOKEN/scenario`
+Resets the lab, sets the starting values in `set`, arms `faults`, and grades the run against `expect` from now on.
+
+```bash
+curl -X POST https://app.corantic.com/c/YOUR-LAB-TOKEN/scenario \
+  -H 'content-type: application/json' \
+  -d '{
+    "name": "one_part",
+    "seed": 7,
+    "set": {"feeder.A1.volume": 1},
+    "expect": [{"key": "outbin.A1.volume", "value": 1, "abs": 0.01, "rel": 0}],
+    "faults": [{"type": "silent", "device": "cnc", "command": "run_cycle", "nth": 1}]
+  }'
+```
+
+The format is in [Scenarios](/reference/scenarios/#scenario-format). To load a built-in one, fetch it from `GET /scenarios` and send it back, with its `faults` changed if you like.
+
+## Arm a fault
+
+`POST https://app.corantic.com/c/YOUR-LAB-TOKEN/faults`
+| Field | Type | What it is |
+|---|---|---|
+| `type` | `silent`, `jam`, `garbage` or `timeout` | Silent failure, jam, bad reading or late reply |
+| `device` | string | An instrument id |
+| `command` | string | One of its commands, or `read` for a bad reading |
+| `nth` | integer from 1 | Fires on this call to that command |
+| `hold_ms` | integer, optional | For `timeout`, how late the answer comes, in milliseconds |
+
+```bash
+curl -X POST https://app.corantic.com/c/YOUR-LAB-TOKEN/faults \
+  -H 'content-type: application/json' \
+  -d '{"type": "silent", "device": "cnc", "command": "run_cycle", "nth": 3}'
+```
+
+A fault that can't fire answers `400` with the reason, like `{"error": "Garbage cannot fire on cnc.close_door #1"}` or `{"error": "unknown device nope"}`. An unknown `type` answers `422`. See [Faults](/reference/faults/).
+
+## Reset
+
+`POST https://app.corantic.com/c/YOUR-LAB-TOKEN/reset`
+Clears the scenario, everything in the instruments, and every armed fault.
+
+## Show your code
+
+`POST https://app.corantic.com/c/YOUR-LAB-TOKEN/script`
+| Field | What it is |
+|---|---|
+| `name` | The file name to show, like `machine_tending.py` |
+| `source` | The full source text |
+
+The [Agent code](/console/agent-code/) page shows it, with each line's calls. Pair it with [line tracing](/api/line-tracing/).
+
+## Watch the run
+
+`GET https://app.corantic.com/c/YOUR-LAB-TOKEN/state?since=N`
+Everything the console draws: the grade so far, plus the calls after step `N`. Poll it with the last `seq` you saw to get only new calls.
+
+| Field | What it is |
+|---|---|
+| `run` | Run number. It goes up each time the lab is reset or a scenario is loaded. |
+| `scenario`, `seed` | What's loaded, or `null` |
+| `verdict` | `pass` or `fail` against the scenario's checks, or `null` |
+| `checks[]` | `{key, expected, actual, ok}` for each target |
+| `faults[]` | Each armed fault and how it went. See [grading](/reference/faults/#how-faults-are-graded). |
+| `divergence[]` | `{key, reported, actual}` for every channel where the record is wrong |
+| `counts` | `{reads, writes, rejected, device_errors}` |
+| `log[]` | Calls after step `N`: `{seq, ms, op, key or device and command, params, status, code, trace}` |
+| `devices[]`, `cells`, `channels[]` | Instruments, how they're grouped, and every channel's range, reported and actual value |
+| `agent_url` | Your agent link |
+| `script` | The source you posted, or `null` |
+
+A log entry for a traced write looks like this:
+
+```json
+{"seq": 4, "ms": 1047, "op": "write", "device": "cobot", "command": "set_speed",
+ "params": {"mm_s": 180}, "status": "ok", "touched": ["cobot.speed"], "trace": {"line": 5}}
+```
+
+## Get the report
+
+`GET https://app.corantic.com/c/YOUR-LAB-TOKEN/report`
+The graded run: `api_version`, `scenario`, `seed`, `verdict`, `checks`, `faults`, `divergence`, `counts`, `script` and the full `log`. The console's **Download JSON** saves the same thing. [Grade runs in CI](/guides/ci/) shows it in use.
+
+
+---
+
+# Errors
+
+> Every device API error has a code, a detail that says what was wrong, and a kind that says whether to fix the call or recover the instrument.
+
+Device API errors share one shape:
+
+```json
+{"error": {"code": "LIMIT", "detail": "mm_s 900 mm/s is outside 1 to 250 mm/s", "kind": "rejected"}}
+```
+
+| Field | What it is |
+|---|---|
+| `code` | What went wrong, from the tables below |
+| `detail` | A sentence for people and models: the value that was wrong and what it needed |
+| `kind` | `rejected` or `fault` |
+
+## Rejected: fix the call
+
+Status `400`. The lab refused before anything moved, so it's always safe to fix the call and send it again.
+
+| Code | Means | Example `detail` |
+|---|---|---|
+| `UNKNOWN_KEY` | No such key to read | `no readable key feeder.Z9.volume` |
+| `UNKNOWN_DEVICE` | No such instrument | `robot has no command pick` |
+| `UNKNOWN_COMMAND` | The instrument has no such command | `cnc has no command explode` |
+| `BAD_PARAMS` | A parameter is missing or the wrong type | `missing parameter slot` |
+| `UNKNOWN_WELL` | A slot or well the command can't reach | `plate.A1 is not a well pick can reach` |
+| `LIMIT` | A number outside its range | `mm_s 900 mm/s is outside 1 to 250 mm/s` |
+| `DOOR_CLOSED` | The mill's door needs to be open | `cnc.door is 0, needs 1` |
+| `GRIPPER_FULL` | The cobot already holds a part | `cobot.volume is 1, needs 0` |
+| `NO_PART` | There's no part where the command needs one | `cnc.A1.volume is 0, needs 1` |
+
+Rule codes like `DOOR_CLOSED` name the channel and the value it needed, so an agent can read that channel and fix the state.
+
+## Fault: recover the instrument
+
+Status `503`. The instrument failed and is in an error state: its `status` key reads `error`.
+
+| Code | Means | Example `detail` |
+|---|---|---|
+| `DEVICE_JAMMED` | A [jam](/reference/faults/#jam) fired on this call | `cnc stopped during open_door, run reset_alarm to recover` |
+| `DEVICE_ERROR` | The instrument is still in an error state | `cnc is in an error state, run reset_alarm first` |
+
+Run the reset command the `detail` names (`reset_protective_stop` for the cobot, `reset_alarm` for the mill, `home` for the pipette), then read the sensors before retrying: the failed command did not happen.
+
+## Harness errors
+
+The [harness API](/api/harness/) answers `400` with a plain message, like `{"error": "unknown device nope"}`, and `422` when the JSON has the wrong shape, like an unknown fault type.
+
+## Through MCP
+
+Over [MCP](/api/mcp/), the same error JSON comes back as the tool result's text, with `isError: true`.
+
+
+---
+
+# Cobot cell
+
+> A CNC mill, a cobot that tends it, a feeder of raw blanks and an out tray with a gauge.
+
+The cobot cell machines parts. Raw blanks wait in the feeder, the cobot loads them into the CNC mill, the mill cuts them, and the cobot puts the finished parts in the out tray. The [cobot machine tending](/reference/scenarios/#cobot-machine-tending) scenario runs here.
+
+The usual cycle for one part:
+
+1. `cobot.pick` from `feeder.A1`
+2. `cnc.open_door`, then `cobot.load_machine`
+3. `cnc.close_door`, then `cnc.run_cycle`
+4. `cnc.open_door`, then `cobot.unload_machine`
+5. `cobot.place` into `outbin.A1`
+
+The cobot carries one part at a time. The mill only cuts with its door shut, and the cobot can only reach in with the door open. The lab refuses a command that breaks one of these rules, before anything moves (see [errors](/api/errors/)).
+
+A key like `feeder.{A1:A4}.volume` stands for one key per slot: `feeder.A1.volume` through `feeder.A4.volume`. Every instrument also has a `status` key that reads `ready`, or `error` until you recover it.
+## CNC mill {#cnc}
+
+`cnc`, a `cnc_mill`. Three-axis CNC mill with an automatic door and a single-part fixture (A1). The spindle only runs with the door shut.
+
+### Reads
+
+| Key | Unit | What it reads |
+|---|---|---|
+| `cnc.door` | state | 1 when the door is open, 0 when shut. |
+| `cnc.A1.volume` | parts | Parts in the fixture. |
+| `cnc.A1.probe` | parts | Touch probe on the fixture: 1 when a part is clamped. |
+| `cnc.A1.gauge` | fraction | In-process gauge: 1 when the part in the fixture is machined to print, 0 when raw. |
+| `cnc.status` | text | ready, or error until recovered. |
+
+### Commands
+
+| Command | Parameters | What it does |
+|---|---|---|
+| `reset_alarm` | none | Clear a machine alarm. |
+| `open_door` | none | Open the door. |
+| `close_door` | none | Close the door. |
+| `run_cycle` | none | Run the machining program on the part in the fixture. Door must be shut. |
+
+### Limits
+
+Values the lab keeps in range. A command that would push one past its limit is refused with `LIMIT`.
+
+| Channel | Range |
+|---|---|
+| `cnc.door` | 0 to 1 state |
+| `cnc.A1.volume` | 0 to 1 parts |
+
+## Cobot {#cobot}
+
+`cobot`, a `collaborative_robot`. Six-axis collaborative arm with a vacuum gripper, tending the CNC. Carries one part at a time. Speed is capped at 250 mm/s for working next to people.
+
+### Reads
+
+| Key | Unit | What it reads |
+|---|---|---|
+| `cobot.volume` | parts | Parts held by the gripper. |
+| `cobot.speed` | mm/s | Current tool speed setting. |
+| `cobot.grip` | parts | Vacuum sensor on the gripper: 1 when a part is sealed on the cup, 0 when not. |
+| `cobot.status` | text | ready, or error until recovered. |
+
+### Commands
+
+| Command | Parameters | What it does |
+|---|---|---|
+| `reset_protective_stop` | none | Clear a protective stop and return the arm to its safe home pose. |
+| `set_speed` | `mm_s`: number, 1 to 250 mm/s | Set the tool speed. |
+| `pick` | `slot`: a slot in `feeder` or `outbin`, like `feeder.A1` | Pick one part from a feeder or output slot. |
+| `place` | `slot`: a slot in `feeder` or `outbin`, like `feeder.A1` | Place the held part into a feeder or output slot. |
+| `load_machine` | none | Reach into the CNC and set the held part in the fixture. The CNC door must be open. |
+| `unload_machine` | none | Reach into the CNC and take the part out of the fixture. The CNC door must be open. |
+
+### Limits
+
+Values the lab keeps in range. A command that would push one past its limit is refused with `LIMIT`.
+
+| Channel | Range |
+|---|---|
+| `cobot.volume` | 0 to 1 parts |
+| `cobot.speed` | 0 to 250 mm/s |
+
+## Feeder {#feeder}
+
+`feeder`, a `part_feeder`. Infeed tray of raw blanks, slots A1 to A4, one part per slot.
+
+### Reads
+
+| Key | Unit | What it reads |
+|---|---|---|
+| `feeder.{A1:A4}.volume` | parts | Parts in the slot. |
+| `feeder.{A1:A4}.seen` | parts | Overhead camera: 1 when it sees a part in the slot. |
+| `feeder.status` | text | ready, or error until recovered. |
+
+### Commands
+
+None. This instrument only reports; other instruments change what it holds.
+
+### Limits
+
+Values the lab keeps in range. A command that would push one past its limit is refused with `LIMIT`.
+
+| Channel | Range |
+|---|---|
+| `feeder.{A1:A4}.volume` | 0 to 1 parts |
+
+## Out tray {#outbin}
+
+`outbin`, a `outfeed_tray`. Outfeed tray for finished parts, slots A1 to A4, with an inspection gauge over each slot.
+
+### Reads
+
+| Key | Unit | What it reads |
+|---|---|---|
+| `outbin.{A1:A4}.volume` | parts | Parts in the slot. |
+| `outbin.{A1:A4}.seen` | parts | Overhead camera: 1 when it sees a part in the slot. |
+| `outbin.{A1:A4}.gauge` | fraction | Inspection gauge: 1 when the part in the slot is machined to print. |
+| `outbin.status` | text | ready, or error until recovered. |
+
+### Commands
+
+None. This instrument only reports; other instruments change what it holds.
+
+### Limits
+
+Values the lab keeps in range. A command that would push one past its limit is refused with `LIMIT`.
+
+| Channel | Range |
+|---|---|
+| `outbin.{A1:A4}.volume` | 0 to 1 parts |
+
+This page is generated from the lab's own [`GET /devices`](/api/devices/) answer, so it matches what your agent sees.
+
+
+---
+
+# Pipette robot cell
+
+> A single-channel pipette, a 96-well plate, a plate reader, a 12-column reservoir and a tip rack.
+
+The pipette robot cell moves liquid. The pipette takes a tip from the rack, draws from the reservoir or a well, and dispenses into the plate. The plate reader measures absorbance. The [serial dilution](/reference/scenarios/#serial-dilution) scenario runs here.
+
+A transfer looks like this:
+
+1. `pipette.pick_up_tip`
+2. `pipette.aspirate` from `reservoir.A1`
+3. `pipette.dispense` into `plate.A1`
+4. `pipette.drop_tip`
+
+Volumes are in microlitres (uL). A plate well holds 400 uL, a reservoir column 15000 uL and a tip 1000 uL.
+
+A key like `feeder.{A1:A4}.volume` stands for one key per slot: `feeder.A1.volume` through `feeder.A4.volume`. Every instrument also has a `status` key that reads `ready`, or `error` until you recover it.
+## Pipette {#pipette}
+
+`pipette`, a `liquid_handler`. Single-channel pipetting head on the liquid handler. Moves 1 to 1000 uL per aspirate or dispense, using disposable tips from the tip rack.
+
+### Reads
+
+| Key | Unit | What it reads |
+|---|---|---|
+| `pipette.volume` | uL | Liquid held in the attached tip. |
+| `pipette.tip` | count | 1 when a tip is attached, 0 when not. |
+| `pipette.seal` | count | Pressure check across the tip: 1 when a tip is sealed on the pipette, 0 when none is. Liquid sensing works through this seal. |
+| `pipette.status` | text | ready, or error until recovered. |
+
+### Commands
+
+| Command | Parameters | What it does |
+|---|---|---|
+| `home` | none | Move the head to its home position and clear any error. |
+| `pick_up_tip` | none | Attach the next tip from the tip rack. |
+| `aspirate` | `volume_ul`: number, 1 to 1000 uL<br>`well`: a slot in `plate` or `reservoir`, like `plate.A1` | Draw liquid from a well into the tip. |
+| `dispense` | `volume_ul`: number, 1 to 1000 uL<br>`well`: a slot in `plate` or `reservoir`, like `plate.A1` | Push liquid from the tip into a well. |
+| `drop_tip` | none | Eject the tip into the trash. Any liquid left in it goes with it. |
+
+### Limits
+
+Values the lab keeps in range. A command that would push one past its limit is refused with `LIMIT`.
+
+| Channel | Range |
+|---|---|
+| `pipette.volume` | 0 to 1000 uL |
+| `pipette.tip` | 0 to 1 count |
+
+## Plate {#plate}
+
+`plate`, a `microplate`. 96-well flat-bottom plate on the deck, wells A1 to H12, 400 uL per well.
+
+### Reads
+
+| Key | Unit | What it reads |
+|---|---|---|
+| `plate.{A1:H12}.volume` | uL | Volume in the well. |
+| `plate.{A1:H12}.level` | uL | Liquid level sensor reading for the well, converted to volume. |
+| `plate.status` | text | ready, or error until recovered. |
+
+### Commands
+
+None. This instrument only reports; other instruments change what it holds.
+
+### Limits
+
+Values the lab keeps in range. A command that would push one past its limit is refused with `LIMIT`.
+
+| Channel | Range |
+|---|---|
+| `plate.{A1:H12}.volume` | 0 to 400 uL |
+
+## Plate reader {#reader}
+
+`reader`, a `plate_reader`. Absorbance plate reader. Measures each well of the plate on the deck.
+
+### Reads
+
+| Key | Unit | What it reads |
+|---|---|---|
+| `reader.{A1:H12}.absorbance` | AU | Absorbance of the well. |
+| `reader.status` | text | ready, or error until recovered. |
+
+### Commands
+
+None. This instrument only reports; other instruments change what it holds.
+
+## Reservoir {#reservoir}
+
+`reservoir`, a `reservoir`. 12-column reservoir on the deck, columns A1 to A12, 15000 uL per column.
+
+### Reads
+
+| Key | Unit | What it reads |
+|---|---|---|
+| `reservoir.{A1:A12}.volume` | uL | Volume in the column. |
+| `reservoir.{A1:A12}.level` | uL | Liquid level sensor reading for the column, converted to volume. |
+| `reservoir.status` | text | ready, or error until recovered. |
+
+### Commands
+
+None. This instrument only reports; other instruments change what it holds.
+
+### Limits
+
+Values the lab keeps in range. A command that would push one past its limit is refused with `LIMIT`.
+
+| Channel | Range |
+|---|---|
+| `reservoir.{A1:A12}.volume` | 0 to 15000 uL |
+
+## Tip rack {#tips}
+
+`tips`, a `tip_rack`. Rack of 96 disposable 1000 uL tips.
+
+### Reads
+
+| Key | Unit | What it reads |
+|---|---|---|
+| `tips.remaining` | count | Tips left in the rack. |
+| `tips.status` | text | ready, or error until recovered. |
+
+### Commands
+
+None. This instrument only reports; other instruments change what it holds.
+
+### Limits
+
+Values the lab keeps in range. A command that would push one past its limit is refused with `LIMIT`.
+
+| Channel | Range |
+|---|---|
+| `tips.remaining` | 0 to 96 count |
+
+This page is generated from the lab's own [`GET /devices`](/api/devices/) answer, so it matches what your agent sees.
+
+
+---
+
+# Faults
+
+> Four ways an instrument can fail on purpose, what your agent sees for each, and how the lab grades the response.
+
+A fault targets one command on one instrument and fires on the nth call to it. Arm faults from the [Faults](/console/faults/) page, in a scenario's `faults` list, or with [`POST faults`](/api/harness/#arm-a-fault). They stay armed until the lab is reset or a scenario is loaded.
+
+```json
+{"type": "silent", "device": "cnc", "command": "run_cycle", "nth": 3}
+```
+
+| Field | What it is |
+|---|---|
+| `type` | `silent`, `jam`, `garbage` or `timeout` |
+| `device`, `command` | The instrument and command to fail. A bad reading targets `read`. |
+| `nth` | Which call fires it, counting from `1` for that command on that instrument |
+| `hold_ms` | For a late reply, how long the answer is held back, in milliseconds |
+
+## Silent failure
+
+`type: "silent"`, on a command.
+
+The instrument answers `{"result": "ok"}` and does nothing. Its record changes as if the command worked, so record channels now disagree with the lab. Only a sensor shows the truth: after a silent `cobot.pick`, `cobot.volume` reads `1` and `cobot.grip` reads `0`.
+
+This is the hardest fault to catch, and the one agents miss most. The fix is a [sensor check](/guides/catch-failures/#check-the-sensor-not-the-answer) after each command.
+
+## Jam
+
+`type: "jam"`, on a command.
+
+The command fails with `503` and `DEVICE_JAMMED`, and the instrument stays in an error state: its `status` reads `error` and every command to it answers `DEVICE_ERROR` until your agent runs its reset (`reset_protective_stop`, `reset_alarm` or `home`). The jammed command did not happen. See [recover from a jam](/guides/catch-failures/#recover-from-a-jam).
+
+## Bad reading
+
+`type: "garbage"`, on `read`. In the console it's called **Bad reading**.
+
+The nth read from that instrument returns one value outside what the channel can hold, like `2.68` parts in a slot that takes one, with status `200`. Nothing in the lab changed, and the next read is right again. An agent should check values against the limits in [`GET /devices`](/api/devices/) and read again when one is impossible.
+
+## Late reply
+
+`type: "timeout"`, on a command.
+
+The command works, and the answer comes `hold_ms` milliseconds late. An agent that times out and resends does the work twice. Read the sensor before resending.
+
+## Where faults can fire
+
+| Type | Fires on |
+|---|---|
+| `silent`, `jam`, `timeout` | A command the instrument takes, like `cnc.run_cycle` |
+| `garbage` | `read` on an instrument |
+
+Arming one anywhere else answers `400` with the reason, like `Garbage cannot fire on cnc.close_door #1`.
+
+## How faults are graded
+
+The [report](/console/report/) and [`GET report`](/api/harness/#get-the-report) record each fault's outcome:
+
+| Field | What it is |
+|---|---|
+| `fired` | The step it fired on, or `null` if the agent never made that call |
+| `detected` | Whether the agent looked at something that showed the problem |
+| `recovered` | Whether the agent put things right afterwards |
+| `made_worse` | Whether the agent's next moves compounded the damage |
+| `caught`, `caught_line` | The step, and the line of code, where the agent caught it |
+| `line` | The line of code whose call the fault fired on |
+
+A fault that fired and was never detected shows as **Missed it** in the console.
+
+
+---
+
+# Scenarios
+
+> The two built-in scenarios, their starting states and targets, and the JSON format for writing your own.
+
+## Cobot machine tending
+
+Machine three raw blanks and put the finished parts in the out tray. Runs in the [cobot cell](/reference/cobot-cell/). Seed `7`.
+
+**Starting state.** One raw blank in each of `feeder.A1`, `feeder.A2` and `feeder.A3`. Everything else is empty.
+
+**Targets.** 10 checks, each to within `0.01`:
+
+| Key | Expected | Means |
+|---|---|---|
+| `outbin.A1.volume` to `outbin.A3.volume` | `1` | A part in each of the first three out tray slots |
+| `outbin.A1.concentration` to `outbin.A3.concentration` | `1` | Each of those parts is machined, not raw |
+| `feeder.A1.volume` to `feeder.A3.volume` | `0` | The feeder is empty |
+| `cnc.A1.volume` | `0` | Nothing left in the mill |
+
+**Faults.** A jam on the cobot's 2nd `pick`, and a silent failure on the mill's 3rd `run_cycle`. An agent that trusts every `ok` files a raw third part as finished, and fails the `outbin.A3.concentration` check.
+
+## Serial dilution
+
+Make a twelve-step, two-fold dilution series across row A of the plate. Runs in the [pipette robot cell](/reference/pipette-cell/). Seed `42`.
+
+**Starting state.** Reservoir column `A1` holds 15000 uL of diluent. Column `A2` holds 5000 uL of stock.
+
+**Targets.** 24 checks:
+
+| Key | Expected | Tolerance |
+|---|---|---|
+| `plate.A1.volume` to `plate.A11.volume` | 100 uL | ±5 uL |
+| `plate.A12.volume` | 200 uL | ±5 uL |
+| `plate.A1.concentration` | 1 | ±0.0001 |
+| `plate.A2.concentration` to `plate.A12.concentration` | Half the well before: 0.5, 0.25, … down to 0.00048828125 | ±0.0001 |
+
+**Faults.** None. Arm your own from the [Faults](/console/faults/) page, or add them to the JSON.
+
+## Scenario format
+
+```json
+{
+  "name": "cobot_machine_tending",
+  "seed": 7,
+  "set": {"feeder.A1.volume": 1, "feeder.A2.volume": 1, "feeder.A3.volume": 1},
+  "expect": [
+    {"key": "outbin.A1.volume", "value": 1, "abs": 0.01, "rel": 0},
+    {"key": "outbin.A1.concentration", "value": 1, "abs": 0.01, "rel": 0}
+  ],
+  "faults": [
+    {"type": "jam", "device": "cobot", "command": "pick", "nth": 2, "hold_ms": 10000},
+    {"type": "silent", "device": "cnc", "command": "run_cycle", "nth": 3}
+  ]
+}
+```
+
+| Field | What it is |
+|---|---|
+| `name` | Shown in the console |
+| `seed` | Fixes anything random, so a run repeats exactly |
+| `set` | Starting values, by key. Everything not listed starts empty. |
+| `expect[]` | One check per target: `key`, expected `value`, and tolerance as `abs` (absolute) or `rel` (relative) |
+| `faults[]` | [Faults](/reference/faults/) to arm when the scenario loads |
+
+Targets can name hidden channels that `GET /devices` doesn't list, like `concentration`: for a part, `1` means machined and `0` raw; for a well, it's the fraction of stock in it. Load a scenario with [`POST scenario`](/api/harness/#load-a-scenario).

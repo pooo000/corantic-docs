@@ -1,0 +1,36 @@
+{
+  "name": "docs",
+  "title": "corantic docs",
+  "base": "https://docs.corantic.com",
+  "description": "Corantic is a sandbox of simulated lab instruments that fail on purpose. Point your lab agent at it, run your protocol, and see which line of code let a failure through.",
+  "og_image": "/img/og.jpg",
+  "header_links": [
+    {"label": "Integrations", "href": "https://integrations.corantic.com"},
+    {"label": "corantic.com", "href": "https://corantic.com"}
+  ],
+  "cta": {"label": "Open the app", "href": "https://app.corantic.com"},
+  "footer_links": [
+    {"label": "Home", "href": "https://corantic.com"},
+    {"label": "Integrations", "href": "https://integrations.corantic.com"},
+    {"label": "Privacy Policy", "href": "https://corantic.com/privacy/"},
+    {"label": "Terms of Service", "href": "https://corantic.com/terms/"}
+  ],
+  "vars": {
+    "agent": "https://app.corantic.com/a/YOUR-LAB-TOKEN",
+    "console": "https://app.corantic.com/c/YOUR-LAB-TOKEN",
+    "integrations": "https://integrations.corantic.com"
+  },
+  "nav": [
+    {"group": "Get started", "pages": ["index", "quickstart", "how-it-works"]},
+    {"group": "Guides", "pages": ["guides/catch-failures", "guides/ci"]},
+    {"group": "Console", "pages": ["console/live-run", "console/agent-calls", "console/agent-code", "console/report", "console/instruments", "console/scenarios", "console/faults", "console/connect", "console/settings"]},
+    {"group": "API reference", "pages": ["api/overview", "api/mcp", "api/devices", "api/read", "api/write", "api/line-tracing", "api/harness", "api/errors"]},
+    {"group": "Reference", "pages": ["reference/cobot-cell", "reference/pipette-cell", "reference/faults", "reference/scenarios"]}
+  ],
+  "llms_extra": [
+    "## Optional",
+    "",
+    "- [Integrations](https://integrations.corantic.com/llms.txt): set-up guides for Claude, ChatGPT, Claude Code, Codex, Cursor and other agents",
+    "- [Full docs as one file](https://docs.corantic.com/llms-full.txt)"
+  ]
+}
