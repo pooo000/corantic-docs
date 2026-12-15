@@ -25,7 +25,7 @@
     {"group": "Guides", "pages": ["guides/catch-failures", "guides/ci", "guides/campaigns"]},
     {"group": "Console", "pages": ["console/live-run", "console/agent-calls", "console/agent-code", "console/programs", "console/report", "console/instruments", "console/scenarios", "console/faults", "console/connect", "console/settings"]},
     {"group": "API reference", "pages": ["api/overview", "api/mcp", "api/devices", "api/read", "api/write", "api/program", "api/line-tracing", "api/harness", "api/errors"]},
-    {"group": "Reference", "pages": ["reference/cobot-cell", "reference/pipette-cell", "reference/faults", "reference/scenarios"]}
+    {"group": "Reference", "pages": ["reference/instruments", "reference/cobot-cell", "reference/pipette-cell", "reference/faults", "reference/scenarios"]}
   ],
   "llms_extra": [
     "## Optional",

@@ -41,6 +41,7 @@
 
 ## Reference
 
+- [Instrument reference](https://docs.corantic.com/reference/instruments.md): Every simulated instrument and machine, the id you name it by, the faults it takes, and where its full reference is.
 - [Cobot cell](https://docs.corantic.com/reference/cobot-cell.md): A CNC mill, a cobot that tends it, a feeder of raw blanks and an out tray with a gauge.
 - [Pipette robot cell](https://docs.corantic.com/reference/pipette-cell.md): A single-channel pipette, a 96-well plate, a plate reader, a 12-column reservoir and a tip rack.
 - [Faults](https://docs.corantic.com/reference/faults.md): Four ways an instrument can fail on purpose, what your agent sees for each, and how the lab grades the response.

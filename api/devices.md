@@ -36,7 +36,7 @@ curl https://app.corantic.com/a/YOUR-LAB-TOKEN/devices
   ]
 }
 ```
-The full answer lists all nine instruments. The [cobot cell](/reference/cobot-cell/) and [pipette robot cell](/reference/pipette-cell/) pages are generated from it.
+The full answer lists all nine instruments. The [instrument reference](/reference/instruments/), [cobot cell](/reference/cobot-cell/) and [pipette robot cell](/reference/pipette-cell/) pages are generated from it.
 
 ## Fields
 

@@ -6,7 +6,7 @@ The corantic docs: quickstart, guides, the console, the device, MCP and harness 
 
 - `_src/pages/`: the pages, in Markdown with a short front matter block (`title`, `description`, optional `nav_title`).
 - `_src/site.json`: the sidebar, header links and the `{{agent}}` / `{{console}}` placeholders used in examples.
-- `_src/generate.py`: writes the two instrument reference pages from `_src/data/devices.json`, the lab's own `GET /devices` answer.
+- `_src/generate.py`: writes the instrument reference (every instrument at a glance) and the two cell pages from `_src/data/devices.json`, the lab's own `GET /devices` answer. The build stops if that file and the script's own tables (names, sensors, resets) disagree.
 - `_src/img/console/`: console screenshots. Lab links are masked as `YOUR-LAB-TOKEN`.
 - `_kit/`: the builder, styles and script, shared with integrations.corantic.com.
 - Everything else at the top level is built output. Don't edit it by hand.
